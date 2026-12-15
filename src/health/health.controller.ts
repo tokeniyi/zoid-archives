@@ -6,6 +6,7 @@ export class HealthController {
   getHealth() {
     return {
       status: 'ok',
+      check: 'liveness',
       service: 'zoid-archives-api',
       timestamp: new Date().toISOString(),
     };
