@@ -1,70 +1,117 @@
 # Proposed Supabase database design
 
-Initial relational proposal derived from the audited frontend. This is documentation only; no migration has been applied. Use UUID primary keys and UTC `timestamptz`. Supabase Auth is the identity provider.
+This is the approved architectural direction for the ZOID Community + Archives backend. Documentation only; no migration has been applied. Use UUID primary keys and UTC `timestamptz`. Supabase Auth owns identity.
+
+## Core design rules
+
+1. **Two distinct publishing domains:** `posts` for everyday Community updates and `archive_stories` for long-form athlete stories. Do not create a generic shared `content` table.
+2. Both domains share a category vocabulary but have separate records, feeds, comments, interaction tables and API routes.
+3. Sport categories stored on records are `football`, `basketball`, `baseball` and `track`. `general` is a feed filter meaning “all categories in this section”; it is not stored on a content row.
+4. Public reads do not require authentication. Protected mutations require an authenticated member/admin and explicit authorization.
+5. Archive stories publish immediately on successful member submission. No moderation queue. Admin can remove reported/inappropriate content after publication.
+6. Exactly one admin is provisioned through trusted operations. Visitor is an unauthenticated state, not a database role.
 
 ## Tables
 
+### Identity and roles
+
 | Table | Key columns | Relationships and constraints |
 |---|---|---|
-| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `bio`, `phone`, `location`, `specialty`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username. Role/verification are server-controlled. |
-| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, timestamps | Author FK to profiles; owner controls mutations. |
-| `post_comments` | `id`, `post_id`, `author_id`, `content`, timestamps | FKs to posts/profiles; cascade with post. |
+| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `bio`, `phone`, `location`, `specialty`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username; `role` constrained to `member` or `admin`; role and verification are not user-editable. |
+
+Visitors have no profile row. Every signed-in account is a member unless the one trusted admin identity is provisioned as admin. Signup must never accept a role field. Protect admin assignment with restricted SQL/service operations and document the admin user UUID in deployment secrets/configuration as appropriate.
+
+### Community domain
+
+| Table | Key columns | Relationships and constraints |
+|---|---|---|
+| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, timestamps | Author FK to profiles; category check in `football/basketball/baseball/track`; status defaults to `published`; owner controls edits/deletes. |
+| `post_comments` | `id`, `post_id`, `author_id`, `content`, `status`, timestamps | FKs to posts/profiles. |
 | `post_likes` | `post_id`, `user_id`, `created_at` | Composite PK `(post_id,user_id)`. |
 | `post_reposts` | `post_id`, `user_id`, `created_at` | Composite PK `(post_id,user_id)`. |
 | `post_bookmarks` | `post_id`, `user_id`, `created_at` | Composite PK `(post_id,user_id)`. |
 | `follows` | `follower_id`, `following_id`, `created_at` | Composite PK; both FKs to profiles; check no self-follow. |
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `featured`, timestamps | Author FK; category constrained to ZOID SPORTS/TRACK/COURT; proposed status draft/pending/published/rejected. |
-| `archive_comments` | `id`, `story_id`, `author_id`, `content`, timestamps | FKs to stories/profiles. Guest comments need product decision. |
+
+### Archives domain
+
+| Table | Key columns | Relationships and constraints |
+|---|---|---|
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `featured`, timestamps | Author FK; category check in `football/basketball/baseball/track`; status defaults to `published`; immediate publication. |
+| `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to archive_stories/profiles; authenticated author required. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_reads` | `story_id`, `user_id`, `first_read_at`, `last_read_at` | Composite PK; upsert last-read time. |
-| `events` | `id`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `location`, `division`, `capacity`, `image_path`, `status`, `created_by`, timestamps | Creator FK; non-negative capacity; draft/published/cancelled status. |
-| `event_rsvps` | `event_id`, `user_id`, `status`, timestamps | Composite PK; confirmed/cancelled. Capacity must be enforced transactionally. |
-| `contact_messages` | `id`, `name`, `email`, `topic`, `message`, `status`, `created_at` | Public insert only; staff-only reads/updates. |
 
-## Relationships
+The Archive model is intentionally not a subtype of `posts`. Archive-specific metadata and long-form content remain independent.
 
-- `auth.users 1—1 profiles`.
-- Profiles have many posts, comments, archive stories, archive comments and created events.
-- Posts have comments and many-to-many user relations via likes, reposts and bookmarks.
-- Profiles follow profiles through directed `follows`.
-- Archive stories have comments and many-to-many likes/bookmarks/read records.
-- Events have many RSVPs, one per user/event.
+### Reports and administration
+
+| Table | Key columns | Relationships and constraints |
+|---|---|---|
+| `content_reports` | `id`, `reporter_id` nullable if guest reporting is approved, `target_type`, `target_id`, `reason`, `details`, `status`, `reviewed_by`, `reviewed_at`, `resolution_note`, timestamps | `target_type` constrained to `post` or `archive_story`; status `open/reviewed/dismissed/actioned`; reviewed_by references admin profile. Since target can be in two tables, validate target existence in service/trigger; index target tuple and status. |
+| `admin_audit_logs` | `id`, `admin_id`, `action`, `target_type`, `target_id`, `reason`, `metadata jsonb`, `created_at` | Append-only audit record for admin removals and event-management actions. Restrict inserts to trusted server path; no public read. |
+
+Admin removal should soft-hide the target (`status='removed'` or equivalent) and preserve report/audit history. Avoid hard deletion except for a separately approved privacy/legal process.
+
+### Events, RSVPs and contact
+
+| Table | Key columns | Relationships and constraints |
+|---|---|---|
+| `events` | `id`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `location`, `division`, `capacity`, `registration_closes_at`, `image_path`, `status`, `created_by`, timestamps | Creator FK; capacity non-negative; status `draft/published/cancelled`; admin-only writes. |
+| `event_rsvps` | `event_id`, `user_id`, `status`, timestamps | Composite PK `(event_id,user_id)`; status `confirmed/cancelled`; member writes only for self. |
+| `contact_messages` | `id`, `name`, `email`, `topic`, `message`, `status`, `created_at` | Public insert only; admin-only read/update. |
+
+Capacity is the maximum number of confirmed RSVPs. A transaction/RPC must lock or atomically update the event/registration count, reject registrations if full, cancelled, unpublished or past the optional close time, and prevent concurrent overbooking. Cancelling a confirmed RSVP frees a place immediately. A waitlist is not included initially.
+
+## Feed and category semantics
+
+- `GET /posts?category=general` returns all visible Community posts, regardless of their stored sport category.
+- `GET /posts?category=football` returns only Community posts in Football.
+- `GET /archives?category=general` returns all visible Archive stories.
+- `GET /archives?category=football` returns only Archive stories in Football.
+- Same category values and filtering semantics apply to Basketball, Baseball and Track.
+- Omitted category may default to `general`.
+- Do not join Community and Archive rows into a single feed response.
+
+Use check constraints or a shared PostgreSQL enum for the four sport values. The API may accept `general` as a query-only sentinel but must reject it for create/update content payloads.
 
 ## Indexes
 
-- `posts(created_at desc, id desc)`, `posts(author_id, created_at desc)`.
-- `post_comments(post_id, created_at)`.
-- `archive_stories(status, created_at desc)`, `archive_stories(category, story_year desc)`.
-- `archive_comments(story_id, created_at)`.
+- `posts(status, created_at desc, id desc)`, `posts(category, status, created_at desc)`, `posts(author_id, created_at desc)`.
+- `post_comments(post_id, status, created_at)`.
+- `archive_stories(status, created_at desc, id desc)`, `archive_stories(category, status, created_at desc)`, `archive_stories(author_id, created_at desc)`.
+- `archive_comments(story_id, status, created_at)`.
 - `events(status, starts_at)`.
 - `event_rsvps(event_id, status)`, `event_rsvps(user_id, status)`.
+- `content_reports(status, created_at desc)`, `content_reports(target_type, target_id)`.
 - `follows(following_id)` in addition to composite PK.
 - `contact_messages(status, created_at desc)`.
 
-Start with PostgreSQL full-text search and GIN indexes only if the agreed search requirements need them. No external search service is proposed.
+Add full-text/GIN indexes only when search requirements and query plans justify them.
 
-## RLS baseline
+## RLS and authorization baseline
 
-Enable RLS on every application table.
+Enable RLS on every application table. Public read and protected write are deliberately separate.
 
-- Profiles: public read of approved public fields; authenticated users update only their editable fields. Role and verification cannot be changed by the profile owner.
-- Posts: public read (or authenticated-only if confirmed); authenticated insert as self; owner update/delete.
-- Comments: visibility follows parent; authenticated insert as self; owner delete, moderator override only after role policy exists.
-- Likes/reposts/bookmarks: users select/mutate only their own rows.
-- Follows: public relationship read; insert/delete only where follower is `auth.uid()`.
-- Archive stories: public read of published stories only; author edits own draft/pending; moderation transitions restricted to moderator/admin.
-- Archive interactions: user-scoped writes; parent story visibility applies.
-- Events: public read of published events; RSVP writes only for current user; event management restricted to approved managers.
-- Contact messages: public insert with strict validation; no public select; staff-only read/update.
+- `profiles`: public select only safe profile fields (consider a public view); users update only editable fields for `auth.uid()`; role and verification are immutable to the user.
+- `posts`: public select of published/non-removed posts; insert requires authenticated profile and author_id = `auth.uid()`; update/delete by owner under policy; admin removal through trusted admin authorization.
+- `post_comments`: public select where parent post is public; insert requires authenticated author = `auth.uid()`; owner/admin moderation for removal.
+- Likes/reposts/bookmarks: authenticated user can read/write only their own interaction rows; parent visibility applies.
+- `follows`: relationship reads may be public; insert/delete only when follower is `auth.uid()`.
+- `archive_stories`: public select of published/non-removed stories; member insert requires author_id = `auth.uid()` and status forced to published; owner edits only permitted fields; admin can remove through guarded policy/service path.
+- `archive_comments`: public select for public parent story; authenticated insert linked to `auth.uid()`.
+- Archive interactions: authenticated user-scoped writes; parent visibility applies.
+- `content_reports`: insert only under approved reporting policy; only admin can read/review/resolve. Guest reporting requires abuse controls and carefully scoped RLS.
+- `admin_audit_logs`: no public read/write; trusted admin server path only.
+- `events`: public select of published events; insert/update/delete only for the sole admin.
+- `event_rsvps`: authenticated member can create/cancel only their own RSVP; use a transactional RPC/guarded service operation for capacity. Do not allow direct client writes that bypass capacity checks.
+- `contact_messages`: public insert with strict validation/rate limit; admin-only read/update.
 
-Use DB constraints for uniqueness and referential integrity. RSVP capacity changes must run in a transaction or RPC to prevent overbooking. RLS does not replace NestJS DTO validation.
+NestJS guards/DTO validation and RLS are defence in depth. Public read endpoints should not require a token. For protected routes, missing/invalid token returns 401; authenticated but disallowed actor returns 403. Never use the service-role key to bypass checks without enforcing equivalent authorization in NestJS.
 
 ## Seed and migration strategy
 
-The frontend contains `INITIAL_POSTS`, `INITIAL_STORIES` and `COMMUNITY_EVENTS`. Decide whether these are editorial seed data to import into Supabase or remain static during initial launch. If imported, use explicit idempotent SQL seed scripts with stable source identifiers. Do not seed demo users as real Auth identities.
-
-localStorage data is browser-specific and cannot be migrated centrally from this backend repository. If it contains real user content, design an authenticated client export/import flow with ownership verification and deduplication.
+Frontend seed arrays include `INITIAL_POSTS`, `INITIAL_STORIES` and `COMMUNITY_EVENTS`. Decide which editorial seed records should be imported. Use idempotent SQL with stable source IDs; do not fabricate Auth users. localStorage data is browser-specific and needs an explicit authenticated export/import only if it is real user content.
 
 ## Excluded
 
