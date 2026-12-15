@@ -24,8 +24,10 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/health` | Public | Health check. |
+| GET | `/health` | Public | Liveness check for the NestJS process only; does not verify Supabase/database readiness. |
 | GET | `/auth/me` | Required | Verified identity and application profile/role. |
+
+A future readiness endpoint must perform a real dependency check and return a non-2xx response when a required dependency is unavailable. Do not treat the current liveness response as proof of Supabase connectivity.
 
 Supabase client handles email/password signup, sign-in, sign-out, refresh, email confirmation and password reset. Frontend uses public anon key; backend verifies access tokens. No custom password store or parallel application JWT.
 
