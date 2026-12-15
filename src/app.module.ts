@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { PostsModule } from './modules/posts/posts.module';
 import { ArchivesModule } from './modules/archives/archives.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { EventsModule } from './modules/events/events.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -19,6 +20,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
     ProfilesModule,
     PostsModule,
     ArchivesModule,
+    ReportsModule,
     EventsModule,
     ContactModule,
     UploadsModule,
