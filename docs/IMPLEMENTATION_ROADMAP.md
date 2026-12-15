@@ -1,91 +1,91 @@
 # Backend implementation roadmap
 
-The sequence follows the active Community, Archives, Events, Connect and Auth routes. Storefront/commerce functionality is excluded. Architecture is NestJS + Supabase Auth/PostgreSQL/Storage without an ORM.
+Scope: ZOID Community, Archives, Events, Connect and Auth. Storefront/commerce is excluded. Stack: NestJS + Supabase Auth/PostgreSQL/Storage; no ORM.
 
-## Product architecture decisions (approved)
+## Approved product decisions
 
-- Community and Archives are two distinct publishing domains with separate schemas/tables, controllers, feeds and interaction records.
-- Both use sport categories `football`, `basketball`, `baseball`, `track`. `general` is a query/feed filter meaning all sports within that one section; it is not stored on content rows.
-- Public visitors can browse/read published Community posts, Archive stories and published Events without signing in.
-- Members are authenticated accounts. Only members can create Community posts, submit Archive stories, comment, like, repost, bookmark, follow or RSVP.
-- Archive stories publish immediately on submission. There is no pre-publication moderator queue.
-- Exactly one admin has platform-wide administrative control, including event management, report review and content removal. Admin is provisioned out-of-band; signup cannot select a role.
-- Visitors are not a persisted role. Missing/invalid credentials on protected actions produce 401; insufficient role/ownership produces 403.
-- Admin moderation uses report review and soft removal/audit history rather than routine hard deletion.
-- Event capacity is enforced server-side in an atomic RSVP operation; full events automatically stop accepting registrations.
+- Community and Archives are distinct domains with separate tables, controllers, feeds, comments and interaction records.
+- Shared sport values: `football`, `basketball`, `baseball`, `track`. `general` is an unfiltered feed view inside each section, not a stored content category.
+- Visitors can publicly browse published Community posts, Archive stories and Events.
+- Members can publish Community posts and Archive stories, edit/delete their own published posts/stories, comment, like, repost, bookmark, follow and RSVP.
+- Archive submissions publish immediately; no pre-publication moderation queue.
+- Admin is one trusted-provisioned account with event management, report review and content-removal authority. Signup cannot select a role.
+- Visitor is unauthenticated state, not a database role. Protected action without valid credentials returns 401; insufficient role/ownership returns 403.
+- Launch auth is email/password via Supabase Auth, including Supabase-managed email confirmation and password-reset delivery. Google/Apple OAuth is deferred.
+- Event registration closes at capacity. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+- Admin moderation and owner deletion should preserve audit/context via soft-delete/status transitions by default.
 
-## Phase 0 — Product decisions and contract freeze
+## Phase 0 — Product contract freeze
 
-**Work:** finalize remaining details: guest reporting, edit/delete ownership policy, profile public fields, optional registration close time, waitlist (currently excluded), social auth and localStorage migration.  
-**Deliverables:** approved role/access matrix, separate content models, category semantics, report/moderation policy and API contract.  
-**Verify:** owner signs off remaining recommendations. Core visibility, publishing, roles and event-manager policies are already confirmed.
+Core decisions above are confirmed. Remaining details: guest reporting, public profile fields, optional event registration deadline, waitlist (excluded for now), comment edit/delete policy and localStorage data migration.
 
 ## Phase 1 — Backend foundation
 
-**Work:** NestJS config, environment handling, `/api/v1` prefix, CORS allowlist, DTO validation, error handling, health endpoint, Supabase server client, test harness and CI commands.  
-**Deliverables:** runnable service, env example, health route, setup docs.  
-**Verify:** clean install/build; health 200; invalid DTO rejected; missing config fails clearly; secrets never logged/committed.
+NestJS config, environment handling, `/api/v1`, CORS allowlist, DTO validation, error handling, health endpoint, Supabase server client, test harness and CI. Verify clean build, health 200, validation and secret handling.
 
 ## Phase 2 — Supabase Auth, profiles and access control
 
-**Work:** token verification guard, current-user context, profiles migration/creation, profile endpoints, member/admin role guard, owner authorization, public-read route policy and RLS. Provision exactly one admin through a trusted operational step.  
-**Deliverables:** Supabase Auth integration, `GET /auth/me`, profile APIs, public profile projection, role/ownership guards and RLS tests.  
-**Verify:** public GET works without token; protected mutation returns 401 without valid token; member attempting admin action gets 403; user A cannot mutate user B's profile; signup cannot assign admin; role cannot be self-edited.
+Implement Supabase email/password signup/sign-in/sign-out/session refresh, email confirmation and password reset flows. Configure Supabase Auth email templates/delivery and redirect URLs. Verify access tokens in NestJS; add current-user context, profiles, member/admin guards, owner authorization, public-read policy and RLS. Provision exactly one admin through trusted operations.
 
-## Phase 3 — Community domain
+Verification:
+- Public GET succeeds without a token.
+- Protected mutation returns 401 without a valid token.
+- Member attempting admin operation receives 403.
+- Signup cannot set admin; profile update cannot change role.
+- User A cannot edit/delete User B's post/story.
+- User can edit/delete their own post/story.
+- Email confirmation and password reset work through configured Supabase Auth email delivery.
 
-**Work:** independent `posts`, `post_comments`, `post_likes`, `post_reposts`, `post_bookmarks`, `follows`; public feed/detail/comment reads; member creation/interactions; sport-category filters and General feed; pagination.  
-**Deliverables:** migrations, constraints/indexes, RLS, NestJS module endpoints/DTOs, tests and frontend integration.  
-**Verify:** Community General returns all Community categories only; each sport filter works; Archives never appear in Community results; visitors can read but cannot mutate; member interactions persist and are unique.
+## Phase 3 — Community
 
-## Phase 4 — Archives domain and moderation
+Implement `posts`, `post_comments`, `post_likes`, `post_reposts`, `post_bookmarks`, `follows`; public feed/detail/comment reads; member create/edit/delete/interactions; category filters and General feed; cursor pagination.
 
-**Work:** independent `archive_stories`, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public story feeds/details; member submissions that publish immediately; member interactions; report workflow and admin soft-removal/audit trail.  
-**Deliverables:** separate migrations/API/controllers, category filters, report/admin endpoints, RLS and frontend integration.  
-**Verify:** visitor can read published stories; visitor cannot submit/interact; member submission is immediately public; General returns all Archive sports only; sport filter is correct; admin can review reports/remove and restore according to policy; removed content is hidden publicly.
+Verify General returns every visible Community category and no Archive stories; sport filters work; public visitors read but cannot mutate; owner-only edits/deletes enforced.
+
+## Phase 4 — Archives and moderation
+
+Implement `archive_stories`, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail.
+
+Verify visitor reads but cannot submit/interact; member story appears publicly immediately; General returns all Archive sport categories only; sport filters work; authors cannot edit/delete others' stories; admin can review reports and remove/restore according to policy.
 
 ## Phase 5 — Events and RSVP capacity
 
-**Work:** events CRUD restricted to admin; public published event list/detail; member RSVP/cancel; atomic capacity check; registration close time if adopted.  
-**Deliverables:** migrations, admin endpoints, transactional RPC/service operation, RLS and frontend integration.  
-**Verify:** visitor can browse but cannot RSVP; member can RSVP; non-admin cannot manage events; duplicate RSVP is idempotent; concurrent registrations cannot exceed capacity; full event automatically rejects new registrations; cancellation frees capacity.
+Admin-only event CRUD; public published event reads; member RSVP/cancel; atomic capacity check.
+
+Verify visitors browse but cannot RSVP; non-admin cannot manage events; duplicate RSVP is idempotent; concurrent registrations never exceed capacity; full event rejects new registrations; cancellation immediately frees capacity for another member.
 
 ## Phase 6 — Contact and uploads
 
-**Work:** public contact intake with rate limiting; admin-only enquiry management; Storage bucket/policies; signed uploads for post/story images.  
-**Deliverables:** contact persistence, upload endpoint and frontend integration.  
-**Verify:** contact messages private; abuse limits active; invalid/oversized files rejected; cross-user upload paths blocked; service key never reaches frontend.
+Public contact intake with rate limiting; admin-only enquiry management; Storage bucket/policies and signed uploads. Verify contact privacy, abuse controls, file constraints, cross-user isolation and server-only service key.
 
-## Phase 7 — Frontend migration and data transition
+## Phase 7 — Frontend integration and data transition
 
-**Work:** replace localStorage as source of truth; integrate independent Community and Archives APIs/feeds; implement General and sport category controls in both sections; replace simulated auth; show login/signup prompt on protected interactions; connect event capacity/RSVP state; connect Saved Drawer and Global Search to live data. Decide whether local content requires authenticated import.  
-**Deliverables:** typed API client, auth context, Community/Archives/Events/Connect integrations, loading/empty/error states and migration decision.  
-**Verify:** independent feeds/categories remain separate; public browsing works signed out; protected actions prompt auth; data persists across devices; refresh retains state.
+Replace localStorage as source of truth; integrate separate Community and Archives APIs and category filters; replace simulated auth with Supabase email/password; show login/signup prompt for protected actions; connect events/capacity/RSVP, Saved Drawer, Global Search and Connect. Decide whether browser-local content needs import.
+
+Verify signed-out browsing, auth prompts, owner editing/deletion, independent feeds, persisted cross-device state and loading/error/empty states.
 
 ## Phase 8 — Security, regression and release
 
-**Work:** RLS review, report abuse controls, admin audit review, safe logging, integration/e2e tests, backup/restore and deployment config.  
-**Deliverables:** test report, security checklist and deployment runbook.  
-**Verify:** test visitor/member/admin matrix; exercise RLS using user JWTs; test moderation, capacity concurrency, upload isolation and contact privacy; CI build/e2e pass.
+Review RLS, abuse controls, admin audit logs, safe logging, integration/e2e tests, backup/restore and deployment. Test visitor/member/admin matrix, owner boundaries, report moderation, RSVP concurrency, uploads and contact privacy.
 
 ## NestJS module boundaries
 
 | Module | Responsibility |
 |---|---|
-| `auth` | Supabase token verification, current-user context and role/ownership guards. |
+| `auth` | Supabase token verification, email/password auth integration boundary, current-user context and role/ownership guards. |
 | `profiles` | Profiles and member directory. |
 | `posts` | Community posts, comments, likes, reposts, bookmarks and Community feed. |
 | `archives` | Archive stories, comments, likes, bookmarks, reads and Archive feed. |
-| `reports` | Content reporting and admin review/removal workflow. |
-| `events` | Admin event management, public event reads, RSVPs and capacity. |
+| `reports` | Content reports and admin review/removal. |
+| `events` | Admin event management, public reads, RSVPs and capacity. |
 | `contact` | Public contact intake and admin message handling. |
 | `uploads` | Signed Supabase Storage uploads. |
 | `supabase` | Shared server-side Supabase client. |
-| `health` | Liveness/readiness endpoint. |
-| `common` | Shared guards, decorators, filters and helpers as needed. |
+| `health` | Liveness/readiness. |
+| `common` | Shared guards, decorators, filters and helpers. |
 
-Keep domain tables together in their feature modules; do not create one Nest module per join table.
+Keep domain tables within their feature modules; no module per join table.
 
 ## Definition of done
 
-Every feature has migrations with constraints/indexes, RLS enabled and tested, validated DTOs, ownership/role checks, documented response shapes, unit and e2e coverage, and frontend integration. Public read paths must be tested unauthenticated; protected actions must be tested as visitor, member and admin. RSVP capacity must be verified under concurrency.
+Each feature has migrations/constraints/indexes, RLS enabled and tested, validated DTOs, ownership/role checks, API docs, unit/e2e coverage and frontend integration. Public read paths tested unauthenticated; protected operations tested as visitor/member/admin. Owner edit/delete and RSVP capacity concurrency are explicit acceptance tests.
