@@ -1,2 +1,44 @@
-# zoid-archives
-Backend for Zoid community
+# ZOID Community & Archives API
+
+NestJS REST API for ZOID community, athlete archives, events and contact.
+
+**Stack:** NestJS + TypeScript, Supabase Auth, Supabase PostgreSQL and Supabase Storage. No ORM, Redis, microservices or separate database.
+
+## Scope
+In scope: profiles, community posts/interactions, archive stories/submissions, events/RSVPs, contact enquiries, image uploads, authentication and authorization.
+Out of scope: storefront, products, cart, checkout, orders, delivery, inventory and commerce administration.
+
+## Status
+This branch establishes the backend foundation and documents frontend-derived requirements. Feature endpoints and database migrations are intentionally not implemented yet. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md) and [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
+
+## Requirements and setup
+- Node.js 20+
+- npm 10+ (or compatible package manager)
+- Supabase project for integration work
+
+```bash
+npm install
+cp .env.example .env
+# Fill in Supabase values
+npm run start:dev
+```
+
+Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
+
+## Commands
+- `npm run start:dev` — watch mode
+- `npm run build` — production build
+- `npm run start:prod` — run compiled API
+- `npm run lint` / `npm run format`
+- `npm test` / `npm run test:e2e`
+
+## Design principles
+- NestJS owns HTTP routing, validation, orchestration and business rules.
+- Supabase Auth owns identity and credentials.
+- Supabase PostgreSQL owns persistent application data.
+- Supabase Storage owns uploaded media.
+- The service-role secret is server-only.
+- Use database constraints and RLS as defence in depth.
+- Version routes under `/api/v1`.
+
+Frontend audit: [eddy-mfon/Zoid](https://github.com/eddy-mfon/Zoid), `main`. Backend repository: [tokeniyi/zoid-archives](https://github.com/tokeniyi/zoid-archives).
