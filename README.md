@@ -29,8 +29,8 @@ Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
 - `npm run start:dev` — watch mode
 - `npm run build` — production build
 - `npm run start:prod` — run compiled API
-- `npm run lint` / `npm run format`
-- `npm test` / `npm run test:e2e`
+- `npm run format`
+- `npm test` / `npm run test:watch` / `npm run test:cov`
 
 ## Design principles
 - NestJS owns HTTP routing, validation, orchestration and business rules.
