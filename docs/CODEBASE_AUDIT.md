@@ -2,144 +2,160 @@
 
 **Audited repository:** [eddy-mfon/Zoid](https://github.com/eddy-mfon/Zoid), `main`  
 **Backend repository:** [tokeniyi/zoid-archives](https://github.com/tokeniyi/zoid-archives)  
-**Scope:** current source routes for community, archives, events, connect and authentication.  
+**Scope:** current source routes for Community, Archives, Events, Connect and authentication.  
 **Confirmed scope:** community and archives only; storefront and commerce administration are excluded.
 
 ## 1. Executive findings
 
-The frontend is a React 19 + TypeScript single-page application built with Vite and Wouter. `client/src/App.tsx` exposes `/`, `/community`, `/archives`, `/events`, `/connect`, `/auth`, `/login` and `/signup`. The root and unknown routes resolve to Community.
+The frontend is a React 19 + TypeScript single-page application built with Vite and Wouter. `client/src/App.tsx` exposes Community, Archives, Events, Connect and Auth routes. Current content and interactions are primarily browser-state driven, with seed content in TypeScript constants and localStorage persistence. Authentication is simulated: password verification and social OAuth are not implemented. The contact form only displays a success toast.
 
-The active community experience is client-state driven. Posts, likes, reposts, bookmarks, follows and event RSVPs are stored in browser localStorage. Archive stories, likes, bookmarks and reading history are also local. Seed content comes from TypeScript constants. The contact form only shows a success toast. Authentication is simulated in the browser: password arguments are not checked and the session is stored in localStorage. Google/Apple actions simulate signup; they are not OAuth integrations.
+The backend will replace browser storage as the source of truth. The product requirements now define two distinct publishing spaces:
+- **Community:** everyday social posts and conversations.
+- **Archives:** longer-form athlete stories and experiences.
 
-The repo contains legacy storefront/admin documentation and commerce source files. They are not evidence that commerce belongs in this backend. The project owner explicitly excluded that functionality.
+They must have independent records, APIs, comments/interactions and feeds. They share a controlled sport-category vocabulary, not a generic content table.
 
-## 2. Architecture and technology
+## 2. Architecture and source organization observed
 
-### Source organization observed
-
-- `client/src/App.tsx`: provider composition, route registration, global search, saved drawer, auth modal and error boundary.
+- `client/src/App.tsx`: providers and route registration.
 - `client/src/pages/`: Community, Archives, Events, Connect and Auth pages.
 - `client/src/contexts/AuthContext.tsx`: simulated user/session and auth modal state.
-- `client/src/contexts/ThemeContext.tsx`: presentation theme.
-- `client/src/contexts/ShopContext.tsx`: storefront cart state; out of scope.
 - `client/src/lib/communityData.ts`: community post/member/event interfaces and seed data.
 - `client/src/lib/archiveStories.ts`: archive story types, categories, cover presets and seed stories.
 - `client/src/components/community/`: post composer and interaction card.
-- `client/src/components/archives/`: spotlight and story reader modals.
-- `client/src/components/SavedDrawer.tsx`: reads saved stories/posts from localStorage.
-- `client/src/components/GlobalSearchModal.tsx`: searches imported seed arrays, not server data.
-- `server/index.ts`: Express static-file server for frontend build; not a domain API.
+- `client/src/components/archives/`: spotlight and story reader.
+- `client/src/components/SavedDrawer.tsx`: local saved-content reads.
+- `client/src/components/GlobalSearchModal.tsx`: searches imported seed arrays.
+- `server/index.ts`: Express static-file server, not a domain API.
 
-### Dependencies observed
-
-React 19, TypeScript, Vite 7, Wouter, Tailwind CSS 4, Radix UI, lucide-react, Framer Motion/GSAP, Axios, React Hook Form, Zod, Sonner and Recharts appear in the root package manifest. Package manager is pnpm. No NestJS app, Supabase client, API client layer or database migrations were found in the inspected source.
+Observed dependencies include React, TypeScript, Vite, Wouter, Tailwind, Radix UI, Axios, React Hook Form, Zod and Sonner. No NestJS API, Supabase integration or database migrations were found in the inspected frontend source.
 
 ## 3. Active feature audit
 
-### Community feed
+### Community
 
 Observed in `Community.tsx`, `communityData.ts`, `PostComposer.tsx` and `CommunityPostCard.tsx`.
 
-- Feed begins with `INITIAL_POSTS`; users create text/hashtag posts with optional images.
-- Post fields include author display data, category, content, hashtags, image, like/repost counts and nested comments.
-- Users can like, repost, bookmark and delete their locally-created posts; comments are appended to the post object.
-- Hashtag filtering and trending counts are calculated in the browser.
-- People tab uses a fixed `TOP_MEMBERS` list. Follow state is a local member-ID list.
-- Post records and each interaction list are persisted separately in localStorage.
+- Seed posts are loaded from `INITIAL_POSTS`.
+- Members can create everyday text/hashtag posts with optional images.
+- Post interactions include likes, reposts, bookmarks and comments.
+- People/follow state and post/interactions are localStorage-backed.
+- Hashtag filtering and trending counts are calculated client-side.
 
-**Backend:** persistent posts/comments; normalized likes, reposts, bookmarks and follows; profile/member reads; server-side feed filtering and pagination. Enforce ownership in API/database, not UI flags.
+**Backend direction:** dedicated `posts` and `post_comments` tables, plus likes, reposts, bookmarks and follows. Public visitors can read published Community posts and comments. Only authenticated members can create content or interact. Feed category filtering is independent from Archives.
 
 ### Archives
 
 Observed in `Archives.tsx`, `archiveStories.ts`, `SpotlightModal.tsx` and `StoryReaderModal.tsx`.
 
-- Story fields: title, author, location, year, category, optional kit/pull quote, read time, content, image, likes, comments, featured and user-submitted flags.
+- Stories contain title, author, location, year, category, optional kit/pull quote, read time, content, image, counts and featured metadata.
 - Seed stories are hard-coded in `INITIAL_STORIES`.
-- Users filter by category, search title/content/author/year/kit, sort newest/liked/discussed/chronological, and filter saved stories.
-- Users open a spotlight, read the full story, like, bookmark and comment.
-- “Tell Your Story” collects title, author, category, cover image and content; current handler adds it locally and immediately displays it.
-- Archive stories, likes, bookmarks and read history are localStorage-backed; legacy v1/v2 story keys are migrated into the current list.
+- UI supports category filtering, search, sorting, bookmarks, reading history, story likes and comments.
+- “Tell Your Story” currently adds a submitted story locally and immediately displays it.
+- Story state is stored in localStorage, including legacy-key migration.
 
-**Backend:** story records, submissions, comments, likes, bookmarks and read history. Preserve current metadata and filtering. Publication/moderation state is not represented in the current UI and requires a decision.
+**Confirmed policy:** only authenticated community members can submit an Archive story. A submission is published immediately. Visitors can browse and read published stories. The single admin can review reports and remove inappropriate content; there is no pre-publication moderator queue. Archive stories remain a separate content model from Community posts.
 
 ### Events
 
 Observed in `Events.tsx` and `communityData.ts`.
 
-- Three event records are hard-coded with title, date, time, location, division, spots-left count, description and image.
-- RSVP/cancel is a local ID-array operation using `zoid_community_rsvps_v1`.
-- Remaining spots are derived from the static seed count and this browser's RSVP state.
+- Event data is static and includes title, date/time, location, division, spots-left, description and image.
+- RSVP/cancel uses a local ID array.
+- Remaining capacity is not backed by a server-side transaction.
 
-**Backend:** event reads and unique user/event RSVPs. Capacity/availability must be server-computed and concurrency-safe. Event management permissions are not exposed by the active page.
+**Confirmed policy:** visitors can browse published event details; members must authenticate to register. The sole admin creates, edits, publishes, cancels and manages events, including capacity. Registration must close automatically when confirmed RSVPs reach capacity. The server/database, not the browser, determines availability.
 
 ### Connect / contact
 
-Observed in `Connect.tsx`.
+The form collects name, email, topic and message, validates required fields client-side and displays a success toast. It does not persist enquiries.
 
-- Form fields: name, email, topic and message.
-- Topics: Athlete Collaboration, Archive Kit Submission, Community Run / Event, General Inquiry.
-- Required-field checks run before a success toast; no API call or persistence occurs.
-
-**Backend:** public contact submission with validation, spam/rate limiting and restricted staff access to enquiries.
+**Backend direction:** public contact submission, validation, rate limiting and private admin access to messages.
 
 ### Authentication and profiles
 
 Observed in `Auth.tsx`, `AuthModal.tsx` and `AuthContext.tsx`.
 
-- Login accepts email/password in the UI, but the context only checks non-empty email; it does not verify password.
-- Signup creates a browser-side profile with name, email, phone and generated ID.
-- User/session data is written to `zoid_user_session_v1`.
-- Google/Apple buttons call local signup with fabricated identities; no OAuth callback/provider token flow exists.
-- Simulated profile fields include id, name, email, phone, createdAt, orders and wishlist. Commerce-only orders/wishlist are excluded.
-- Community mutations sometimes fall back to “ZOID Member”; auth gating is not consistent across pages.
+- Login accepts email/password but the current context only checks for a non-empty email.
+- Signup creates a browser-side profile.
+- Session data is stored in localStorage.
+- Google/Apple buttons simulate signup and are not real OAuth.
+- UI auth gating is inconsistent.
 
-**Backend:** Supabase Auth, verified access tokens, profile row keyed to `auth.users.id`, and authorization for every mutation. Enable social auth only when configured and wired as real OAuth.
+**Backend direction:** Supabase Auth, verified access tokens and a profile linked to `auth.users.id`. Visitors are an unauthenticated access state, not a persisted role. Authenticated accounts have either `member` or `admin` role. There is exactly one admin account. The admin role must be assigned through trusted provisioning, never through public signup or profile updates.
 
-## 4. Data and persistence inventory
+## 4. Shared category vocabulary and independent feeds
+
+Both spaces use the same category values:
+- `general`
+- `football`
+- `basketball`
+- `baseball`
+- `track`
+
+Each space has its own General feed. General means **all content in that space regardless of its sport category**; it is not a stored sport category. Sport filters return only records tagged with that sport. New Community posts and Archive stories require one sport category (or an explicitly agreed default) at creation.
+
+The database should store only the four sport values on content rows. The API accepts `category=general` as the unfiltered feed view and accepts a sport value to filter. Community and Archive endpoints query separate tables and never merge their records.
+
+## 5. Data and persistence inventory
 
 | Data | Current source | Backend target |
 |---|---|---|
-| Posts | `INITIAL_POSTS`, `zoid_community_posts_v2` | `posts` |
+| Community posts | `INITIAL_POSTS`, localStorage | `posts` |
 | Post comments | Nested post object | `post_comments` |
-| Post likes | `zoid_community_likes_v1` | `post_likes` |
-| Reposts | `zoid_community_reposts_v1` | `post_reposts` |
-| Post bookmarks | `zoid_community_bookmarks_v1` | `post_bookmarks` |
-| Follows | `zoid_community_following_v1` | `follows` |
-| RSVPs | `zoid_community_rsvps_v1` | `event_rsvps` |
-| Archive stories | `INITIAL_STORIES`, `zoid_archive_stories_v4`, legacy v1/v2 | `archive_stories` |
+| Post likes/reposts/bookmarks | localStorage | `post_likes`, `post_reposts`, `post_bookmarks` |
+| Follows | localStorage | `follows` |
+| Archive stories | `INITIAL_STORIES`, localStorage | `archive_stories` |
 | Archive comments | Nested story object | `archive_comments` |
-| Archive likes | `zoid_archive_likes_v1` | `archive_likes` |
-| Archive bookmarks | `zoid_archive_bookmarks_v1` | `archive_bookmarks` |
-| Reading history | `zoid_archive_read_v1` | `archive_reads` |
+| Archive likes/bookmarks/reads | localStorage | `archive_likes`, `archive_bookmarks`, `archive_reads` |
+| Content reports | Not observed | `content_reports` |
+| Events | Static constants | `events` |
+| RSVPs | localStorage | `event_rsvps` |
 | Contact enquiries | Not persisted | `contact_messages` |
-| Auth identity/session | `zoid_user_session_v1` | Supabase Auth + `profiles` |
-| Uploaded post image | FileReader data URL | Supabase Storage object path/URL |
-| Preset covers | Static frontend assets | Keep static unless migration is required |
+| Identity/session | Simulated localStorage | Supabase Auth + `profiles` |
+| Uploaded images | Browser data URLs | Supabase Storage object paths |
 
-SavedDrawer reads local bookmark IDs and story/post arrays, then listens for a custom browser event. Replace it with API-backed queries/invalidation. Global search currently searches seed arrays only and must be connected to live data.
+## 6. Access-control model
 
-## 5. Required API capabilities
+| Capability | Visitor | Member | Sole admin |
+|---|---:|---:|---:|
+| Read public Community feed/posts | Yes | Yes | Yes |
+| Read public Archive stories | Yes | Yes | Yes |
+| Read published Events | Yes | Yes | Yes |
+| Create Community post | No | Yes | Yes |
+| Submit Archive story (publish immediately) | No | Yes | Yes |
+| Like/comment/repost/bookmark/follow | No | Yes | Yes |
+| RSVP for an event | No | Yes | Yes |
+| Report content | No account action; public reporting policy to be decided | Yes | Yes |
+| Create/edit/manage events and capacity | No | No | Yes |
+| Review reports and remove content | No | No | Yes |
+| Administer accounts/content | No | No | Yes |
 
-See [API_CONTRACT.md](./API_CONTRACT.md) for routes and payloads. Required capabilities: profile retrieval/update; public feed/story/event reads; authenticated post/story creation and comments; idempotent likes/reposts/bookmarks/follows; RSVP create/cancel with capacity enforcement; archive submission/moderation; contact submission; secure upload authorization.
+A visitor can fetch public resources without a token. Protected mutations require a valid Supabase access token and a member/admin account. Authentication and authorization are separate checks: a valid token proves identity; role/ownership/policy checks determine permission. UI prompts visitors to log in or sign up when they attempt a protected action, while API returns 401 for no/invalid token and 403 for authenticated but unauthorized callers.
 
-Protected writes must derive actor identity from a verified Supabase access token. Never accept client-supplied `user_id` as proof of identity.
+## 7. Additional backend requirements
 
-## 6. Security requirements
+- Public reads must expose only published/visible records and safe profile fields.
+- Add report records for both `post` and `archive_story` targets, with reason, optional details, reporter and status. Admin-only report review.
+- Admin removal should use soft removal/status and preserve an audit trail; avoid hard-deleting evidence by default.
+- Enforce the one-admin invariant operationally: provision one trusted admin identity, do not offer role selection at signup, and restrict role changes to controlled server/database administration.
+- RSVP capacity enforcement must be atomic under concurrent requests.
+- Feed reads need stable cursor pagination and category indexes.
+- Public contact submission needs abuse controls.
+- Keep Supabase service-role credentials server-side only.
 
-localStorage is not an authorization boundary. The backend must verify Supabase access tokens; use `auth.uid()`-aware RLS; enforce owner checks; prevent self-assignment of roles/verification; enforce unique interactions; validate image MIME/size/path; rate-limit public contact submissions; and keep the service-role secret server-only.
+## 8. Remaining decisions / recommendations
 
-## 7. Unresolved product questions
+The major policy questions are resolved. Recommended items still needing product confirmation:
+1. Should public visitors be able to submit content reports, or should reporting require an account? A public report endpoint can reduce friction but needs stronger rate limiting/abuse controls.
+2. Should admin-removed content be soft-hidden with a reason and audit history? Recommended: yes.
+3. Should event registrations close only at capacity, or also at a configured registration deadline? Recommended: support an optional `registration_closes_at`.
+4. What should happen when a member cancels an RSVP? Recommended: immediately free the place; no waitlist unless requested.
+5. Should content authors be able to edit or delete their own published posts/stories? Recommended: allow owner edits/deletes with audit metadata, while admin retains removal authority.
+6. Which profile fields are public/editable? Never expose email/phone in public profile responses by default.
+7. Are Google/Apple OAuth providers required at launch, or is email/password sufficient?
+8. Does existing browser-local content need a one-time authenticated import, or is it demo state?
 
-1. Should archive submissions publish immediately or enter moderator review?
-2. Which roles exist (member/moderator/admin), and who can verify members, moderate content or manage events?
-3. Who manages events, how is capacity set, and should cancellation deadlines/waitlists exist?
-4. Which profile fields are editable/required (username, avatar, bio, phone, location, specialty, verification)?
-5. Can visitors read feed, stories and events without signing in? Current pages render without an auth gate.
-6. Are Google/Apple providers required at launch, or is email/password sufficient?
-7. Is browser-local user content real data that needs an explicit export/import, or only demo/local state?
-8. Should archive comments require authenticated profiles? Current UI accepts a typed display name.
-9. Who can read/respond to contact enquiries, and are email notifications required?
+## 9. Audit limitations
 
-## 8. Audit limitations
-
-This is a source-code audit, not live runtime QA. Repository source was read through GitHub APIs; no local install, browser session, Supabase project, production credentials or test environment was available. Therefore runtime behavior, deployed services and production data were not certified. The legacy `client/PROJECT_WORK_SUMMARY.md` describes storefront/admin functionality inconsistent with current active routes; the project owner explicitly excluded it.
+This is a source audit, not runtime QA. Repository files were inspected through GitHub; no local install, browser session, Supabase project or production credentials were available. Runtime behavior and deployed services are not certified. Legacy storefront/admin documentation is excluded by the project owner's scope decision.
