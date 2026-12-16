@@ -7,17 +7,18 @@ Scope: ZOID Community, Archives, Events, Connect and Auth. Storefront/commerce i
 - Community and Archives are distinct domains with separate tables, controllers, feeds, comments and interaction records.
 - Shared sport values: `football`, `basketball`, `baseball`, `track`. `general` is an unfiltered feed view inside each section, not a stored content category.
 - Visitors can publicly browse published Community posts, Archive stories and Events.
-- Members can publish Community posts and Archive stories, edit/delete their own published posts/stories, comment, like, repost, bookmark, follow and RSVP.
+- Members can publish Community posts and Archive stories, edit/delete their own published posts/stories, comment, like, repost, bookmark, follow and RSVP to events that require registration.
 - Archive submissions publish immediately; no pre-publication moderation queue.
 - Admin is one trusted-provisioned account with event management, report review and content-removal authority. Signup cannot select a role.
 - Visitor is unauthenticated state, not a database role. Protected action without valid credentials returns 401; insufficient role/ownership returns 403.
 - Launch auth is email/password via Supabase Auth, including Supabase-managed email confirmation and password-reset delivery. Google/Apple OAuth is deferred.
-- Event registration closes at capacity. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+- Event registration is configurable per event with `registration_required` (default `true`): required-registration events use member RSVPs and capacity enforcement; non-registration events remain publicly browsable and can be attended without an RSVP.
+- For registration-required events, registration closes at capacity or at the optional registration deadline. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
 - Admin moderation and owner deletion should preserve audit/context via soft-delete/status transitions by default.
 
 ## Phase 0 — Product contract freeze
 
-Core decisions above are confirmed. Remaining details: guest reporting, public profile fields, optional event registration deadline, waitlist (excluded for now), comment edit/delete policy and localStorage data migration.
+Core decisions above are confirmed. Remaining details: guest reporting, public profile fields, optional event registration deadline, waitlist (excluded for now), comment edit/delete policy and localStorage data migration. The event registration mode itself is settled: admins choose whether registration is required per event.
 
 ## Phase 1 — Backend foundation
 
@@ -50,9 +51,9 @@ Verify visitor reads but cannot submit/interact; member story appears publicly i
 
 ## Phase 5 — Events and RSVP capacity
 
-Admin-only event CRUD; public published event reads; member RSVP/cancel; atomic capacity check.
+Admin-only event CRUD, including the `registration_required` setting; public published event reads; member RSVP/cancel only for events where registration is required; atomic capacity check for those events.
 
-Verify visitors browse but cannot RSVP; non-admin cannot manage events; duplicate RSVP is idempotent; concurrent registrations never exceed capacity; full event rejects new registrations; cancellation immediately frees capacity for another member.
+Verify visitors can browse both event types but cannot RSVP; non-admin cannot manage events; admins can create/update either registration mode; the default is registration required; duplicate RSVP is idempotent; concurrent registrations never exceed capacity for required-registration events; full or deadline-closed events reject new registrations; cancellation immediately frees capacity for another member; non-registration events expose no RSVP action and reject RSVP writes with `409 REGISTRATION_NOT_REQUIRED`.
 
 ## Phase 6 — Contact and uploads
 
@@ -60,7 +61,7 @@ Public contact intake with rate limiting; admin-only enquiry management; Storage
 
 ## Phase 7 — Frontend integration and data transition
 
-Replace localStorage as source of truth; integrate separate Community and Archives APIs and category filters; replace simulated auth with Supabase email/password; show login/signup prompt for protected actions; connect events/capacity/RSVP, Saved Drawer, Global Search and Connect. Decide whether browser-local content needs import.
+Replace localStorage as source of truth; integrate separate Community and Archives APIs and category filters; replace simulated auth with Supabase email/password; show login/signup prompt for protected actions; connect event registration mode, capacity/RSVP behaviour for registration-required events, Saved Drawer, Global Search and Connect. Decide whether browser-local content needs import.
 
 Verify signed-out browsing, auth prompts, owner editing/deletion, independent feeds, persisted cross-device state and loading/error/empty states.
 
@@ -88,4 +89,4 @@ Keep domain tables within their feature modules; no module per join table.
 
 ## Definition of done
 
-Each feature has migrations/constraints/indexes, RLS enabled and tested, validated DTOs, ownership/role checks, API docs, unit/e2e coverage and frontend integration. Public read paths tested unauthenticated; protected operations tested as visitor/member/admin. Owner edit/delete and RSVP capacity concurrency are explicit acceptance tests.
+Each feature has migrations/constraints/indexes, RLS enabled and tested, validated DTOs, ownership/role checks, API docs, unit/e2e coverage and frontend integration. Public read paths tested unauthenticated; protected operations tested as visitor/member/admin. Owner edit/delete, both event registration modes, and RSVP capacity concurrency for registration-required events are explicit acceptance tests.
