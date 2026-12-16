@@ -44,7 +44,7 @@ describe('HealthController', () => {
   it('returns 503 and identifies a failed dependency', async () => {
     (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(new Error('network error'));
     (supabase.checkDatabase as jest.Mock).mockResolvedValue(undefined);
-    const response = { status: jest.fn() } as unknown as Response;
+    const response = { statusCode: 200 };
 
     const result = await controller.getReadiness(response);
 
@@ -63,11 +63,11 @@ describe('HealthController', () => {
   it('reports both dependency failures independently', async () => {
     (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(new Error('auth unavailable'));
     (supabase.checkDatabase as jest.Mock).mockRejectedValue(new Error('database unavailable'));
-    const response = { status: jest.fn() } as unknown as Response;
+    const response = { statusCode: 200 };
 
     const result = await controller.getReadiness(response);
 
-    expect(response.status).toHaveBeenCalledWith(503);
+    expect(response.statusCode).toBe(503);
     expect(result.checks.supabase.status).toBe('error');
     expect(result.checks.database.status).toBe('error');
   });
