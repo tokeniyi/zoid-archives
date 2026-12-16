@@ -22,7 +22,7 @@ export class SupabaseService implements OnModuleInit {
       throw new Error('Supabase configuration is incomplete. Check the required environment variables.');
     }
 
-    this.url = url.replace(/\\/+$/, '');
+    this.url = url.replace(/\/+$/, '');
     this.anonKey = anonKey;
     this.serviceRoleKey = serviceRoleKey;
     this.adminClient = createClient(this.url, this.serviceRoleKey, {
