@@ -1,4 +1,3 @@
-import { Response } from 'express';
 import { SupabaseService } from '../supabase/supabase.service';
 import { HealthController } from './health.controller';
 
@@ -29,11 +28,11 @@ describe('HealthController', () => {
   it('reports all components healthy when both dependency checks pass', async () => {
     (supabase.checkSupabaseApi as jest.Mock).mockResolvedValue(undefined);
     (supabase.checkDatabase as jest.Mock).mockResolvedValue(undefined);
-    const response = { status: jest.fn() } as unknown as Response;
+    const response = { statusCode: 200 };
 
     const result = await controller.getReadiness(response);
 
-    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.statusCode).toBe(200);
     expect(result.status).toBe('ok');
     expect(result.checks).toEqual({
       nestjs: { status: 'ok' },
@@ -49,7 +48,7 @@ describe('HealthController', () => {
 
     const result = await controller.getReadiness(response);
 
-    expect(response.status).toHaveBeenCalledWith(503);
+    expect(response.statusCode).toBe(503);
     expect(result.status).toBe('error');
     expect(result.checks).toEqual({
       nestjs: { status: 'ok' },
