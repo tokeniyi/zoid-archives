@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../supabase/supabase.module';
 import { HealthController } from './health.controller';
 
-@Module({ controllers: [HealthController] })
+@Module({
+  imports: [SupabaseModule],
+  controllers: [HealthController],
+})
 export class HealthModule {}
