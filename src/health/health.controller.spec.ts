@@ -41,8 +41,10 @@ describe('HealthController', () => {
     });
   });
 
-  it('returns 503 and identifies a failed dependency', async () => {
-    (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(new Error('network error'));
+  it('reports an Auth API failure independently from a healthy database', async () => {
+    (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(
+      new Error('private upstream detail'),
+    );
     (supabase.checkDatabase as jest.Mock).mockResolvedValue(undefined);
     const response = { statusCode: 200 };
 
@@ -58,11 +60,31 @@ describe('HealthController', () => {
       },
       database: { status: 'ok' },
     });
+    expect(JSON.stringify(result)).not.toContain('private upstream detail');
+  });
+
+  it('reports a database failure independently from a healthy Auth API', async () => {
+    (supabase.checkSupabaseApi as jest.Mock).mockResolvedValue(undefined);
+    (supabase.checkDatabase as jest.Mock).mockRejectedValue(
+      new Error('private database detail'),
+    );
+    const response = { statusCode: 200 };
+
+    const result = await controller.getReadiness(response);
+
+    expect(response.statusCode).toBe(503);
+    expect(result.checks.supabase.status).toBe('ok');
+    expect(result.checks.database.status).toBe('error');
+    expect(JSON.stringify(result)).not.toContain('private database detail');
   });
 
   it('reports both dependency failures independently', async () => {
-    (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(new Error('auth unavailable'));
-    (supabase.checkDatabase as jest.Mock).mockRejectedValue(new Error('database unavailable'));
+    (supabase.checkSupabaseApi as jest.Mock).mockRejectedValue(
+      new Error('auth unavailable'),
+    );
+    (supabase.checkDatabase as jest.Mock).mockRejectedValue(
+      new Error('database unavailable'),
+    );
     const response = { statusCode: 200 };
 
     const result = await controller.getReadiness(response);
