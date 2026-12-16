@@ -2,10 +2,13 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
+const HEALTH_CHECK_TIMEOUT_MS = 5_000;
+
 @Injectable()
 export class SupabaseService implements OnModuleInit {
   private url!: string;
   private anonKey!: string;
+  private serviceRoleKey!: string;
   private adminClient!: SupabaseClient;
 
   constructor(private readonly config: ConfigService) {}
@@ -21,8 +24,9 @@ export class SupabaseService implements OnModuleInit {
       );
     }
 
-    this.url = url;
+    this.url = url.replace(/\/+$/, '');
     this.anonKey = anonKey;
+    this.serviceRoleKey = serviceRoleKey;
     this.adminClient = createClient(url, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
@@ -32,17 +36,50 @@ export class SupabaseService implements OnModuleInit {
     });
   }
 
+  /** Checks the Supabase Auth API independently from database readiness. */
+  async checkSupabaseApi(): Promise<void> {
+    const response = await fetch(`${this.url}/auth/v1/health`, {
+      method: 'GET',
+      headers: { apikey: this.anonKey },
+      signal: AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Supabase Auth health endpoint returned HTTP ${response.status}`,
+      );
+    }
+  }
+
   /**
-   * Privileged client that bypasses RLS. Use only for trusted server-side
-   * operations that explicitly require service-role privileges.
+   * Checks the Supabase Data API by requesting its schema document.
+   * PostgREST must connect to and introspect the configured database schema.
    */
+  async checkDatabase(): Promise<void> {
+    const response = await fetch(`${this.url}/rest/v1/`, {
+      method: 'GET',
+      headers: {
+        apikey: this.serviceRoleKey,
+        Authorization: `Bearer ${this.serviceRoleKey}`,
+        Accept: 'application/openapi+json',
+      },
+      signal: AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Supabase Data API health check returned HTTP ${response.status}`,
+      );
+    }
+  }
+
+  /** Privileged client that bypasses RLS; use only for trusted operations. */
   get admin(): SupabaseClient {
     return this.adminClient;
   }
 
   /**
    * Creates a client scoped to the current user's access token.
-   * Supabase evaluates database requests with that user's JWT, so RLS applies.
    * Do not cache this client across requests or users.
    */
   createUserClient(accessToken: string): SupabaseClient {
