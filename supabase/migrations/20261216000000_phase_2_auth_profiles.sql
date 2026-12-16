@@ -81,5 +81,34 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute procedure public.handle_new_auth_user();
 
+-- Backfill accounts that existed before this migration; the generated suffix keeps
+-- usernames unique without exposing email addresses.
+insert into public.profiles (id, username, display_name, role, is_verified)
+select
+  u.id,
+  left(
+    coalesce(
+      nullif(
+        left(lower(regexp_replace(
+          coalesce(nullif(trim(u.raw_user_meta_data ->> 'username'), ''),
+            split_part(coalesce(u.email, 'member'), '@', 1)),
+          '[^a-zA-Z0-9_]', '', 'g')), 21),
+        ''
+      ),
+      'member'
+    ) || '_' || left(replace(u.id::text, '-', ''), 8),
+    30
+  ),
+  left(coalesce(
+    nullif(trim(u.raw_user_meta_data ->> 'display_name'), ''),
+    nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
+    split_part(coalesce(u.email, 'Member'), '@', 1),
+    'Member'
+  ), 80),
+  'member',
+  false
+from auth.users u
+on conflict (id) do nothing;
+
 revoke all on function public.handle_new_auth_user() from public, anon, authenticated;
 revoke all on function public.set_profile_updated_at() from public, anon, authenticated;
