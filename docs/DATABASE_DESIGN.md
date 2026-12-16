@@ -18,7 +18,7 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `bio`, `phone`, `location`, `specialty`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username; role check `member/admin`; role/verification not user-editable. |
+| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `bio`, `phone`, `location`, `specialty`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username; role check `member/admin`; partial unique index permits at most one admin; role/verification not user-editable. |
 
 Visitors have no profile row. Signup always produces a member profile. Never accept role from signup/profile updates. Provision the sole admin using restricted trusted operations. Supabase Auth stores passwords and manages sessions; never store password hashes in application tables.
 
