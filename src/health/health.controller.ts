@@ -46,7 +46,6 @@ export class HealthController {
       };
       this.logger.error(
         'Readiness check failed: Supabase Auth API is unavailable',
-        this.errorDetails(supabaseResult.reason),
       );
     }
 
@@ -57,7 +56,6 @@ export class HealthController {
       };
       this.logger.error(
         'Readiness check failed: Supabase Data API/database is unavailable',
-        this.errorDetails(databaseResult.reason),
       );
     }
 
@@ -71,11 +69,5 @@ export class HealthController {
       checks,
       timestamp: new Date().toISOString(),
     };
-  }
-
-  private errorDetails(reason: unknown): string {
-    return reason instanceof Error
-      ? reason.stack ?? reason.message
-      : String(reason);
   }
 }
