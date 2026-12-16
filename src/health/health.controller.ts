@@ -1,5 +1,4 @@
 import { Controller, Get, Logger, Res } from '@nestjs/common';
-import { Response } from 'express';
 import { SupabaseService } from '../supabase/supabase.service';
 
 type CheckResult = {
@@ -24,7 +23,7 @@ export class HealthController {
   }
 
   @Get('ready')
-  async getReadiness(@Res({ passthrough: true }) response: Response) {
+  async getReadiness(@Res({ passthrough: true }) response: { statusCode: number }) {
     const checks: {
       nestjs: CheckResult;
       supabase: CheckResult;
@@ -65,7 +64,7 @@ export class HealthController {
     const isReady = Object.values(checks).every(
       (check) => check.status === 'ok',
     );
-    response.status(isReady ? 200 : 503);
+    response.statusCode = isReady ? 200 : 503;
 
     return {
       status: isReady ? 'ok' : 'error',
