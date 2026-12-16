@@ -47,10 +47,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         }
       }
     } else {
-      this.logger.error(
-        'Unhandled request exception',
-        exception instanceof Error ? exception.stack : undefined,
-      );
+      this.logger.error('Unhandled request exception');
     }
 
     response.status(status).json({
