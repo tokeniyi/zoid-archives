@@ -16,7 +16,7 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
-  @IsUrl({ require_protocol: true })
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(2048)
   avatarUrl?: string;
 
