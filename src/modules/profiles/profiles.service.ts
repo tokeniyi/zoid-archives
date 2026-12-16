@@ -27,7 +27,7 @@ export class ProfilesService {
       .limit(limit + 1);
 
     if (query.q) {
-      const term = query.q.replace(/[,%()]/g, '').trim();
+      const term = query.q.replace(/[^a-zA-Z0-9 _-]/g, '').trim();
       if (term) builder = builder.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
     }
     if (query.cursor) {
@@ -113,7 +113,7 @@ export class ProfilesService {
   private decodeCursor(cursor: string): { createdAt: string; id: string } {
     try {
       const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-      if (typeof parsed.createdAt !== 'string' || typeof parsed.id !== 'string' || Number.isNaN(Date.parse(parsed.createdAt))) {
+      if (typeof parsed.createdAt !== 'string' || typeof parsed.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.id) || Number.isNaN(Date.parse(parsed.createdAt))) {
         throw new Error('Invalid cursor');
       }
       return parsed;
