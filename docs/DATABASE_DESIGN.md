@@ -58,11 +58,13 @@ Owner deletion should use a soft-delete/status transition by default (for exampl
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `events` | `id`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `location`, `division`, `capacity`, `registration_closes_at`, `image_path`, `status`, `created_by`, timestamps | Capacity non-negative; status `draft/published/cancelled`; admin-only writes. |
+| `events` | `id`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `location`, `division`, `registration_required`, `capacity`, `registration_closes_at`, `image_path`, `status`, `created_by`, timestamps | `registration_required boolean NOT NULL DEFAULT true`; capacity non-negative when supplied; status `draft/published/cancelled`; admin-only writes. |
 | `event_rsvps` | `event_id`, `user_id`, `status`, timestamps | Composite PK; status `confirmed/cancelled`; member writes only for self. |
 | `contact_messages` | `id`, `name`, `email`, `topic`, `message`, `status`, `created_at` | Public insert only; admin-only read/update. |
 
-Capacity is the maximum confirmed RSVP count. Registration must run through a transaction/RPC that serializes competing registrations, rejects full/cancelled/unpublished/closed events and prevents overbooking. Cancelling a confirmed RSVP immediately releases the place for another member. No waitlist initially.
+`registration_required` is an event-level boolean and defaults to `true` so existing event behaviour is preserved. When true, capacity is the maximum confirmed RSVP count and the optional `registration_closes_at` deadline applies. Registration must run through a transaction/RPC that serializes competing registrations, rejects full/cancelled/unpublished/closed events and prevents overbooking. Cancelling a confirmed RSVP immediately releases the place for another member. No waitlist initially.
+
+When `registration_required` is false, attendance does not require an RSVP. Do not create or count RSVP rows for that event; RSVP write operations must reject the request (for example, with a stable `REGISTRATION_NOT_REQUIRED` conflict). Capacity and `registration_closes_at` do not restrict attendance for a non-registration event. Keep the event publicly readable and expose the flag to clients. Admins may change the setting; when switching an event from required to not required, existing RSVP rows may be retained for audit/history but must no longer be presented as required attendance or used for capacity enforcement. If switched back to required, validate the existing confirmed RSVP count against capacity before reopening registration.
 
 ## Feed and category semantics
 
@@ -94,8 +96,8 @@ Enable RLS on all application tables.
 - Interaction writes are scoped to `auth.uid()`; follows require follower = `auth.uid()`.
 - Reports are inserted under approved policy; only admin reads/reviews/resolves.
 - Audit logs have no public read/write; trusted admin server path only.
-- Events are public-readable when published; only sole admin writes.
-- RSVP self-service uses guarded transactional RPC; do not permit direct writes that bypass capacity.
+- Events are public-readable when published; only sole admin writes. Public event responses include `registration_required`.
+- RSVP self-service uses guarded transactional RPC only when `registration_required = true`; do not permit direct writes that bypass capacity. Reject RSVP writes when registration is disabled. For `registration_required = false`, no RSVP is needed and capacity/deadline checks are bypassed.
 - Contact messages permit validated public insert and admin-only read/update.
 
 NestJS authorization and RLS are defence in depth. Public GET endpoints remain token-optional. Missing/invalid token on protected route returns 401; authenticated but unauthorized returns 403. Never expose service-role key to frontend.

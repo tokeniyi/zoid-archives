@@ -40,7 +40,7 @@ Stories contain title, author, location, year, category, optional kit/pull quote
 Confirmed policy: only signed-in members can submit; successful submissions publish immediately. Visitors can read published stories. Authors may edit/delete their own stories. Admin can review reports and remove inappropriate content; no pre-publication approval queue. Archive stories are not Community posts.
 
 ### Events
-Event data is static; RSVP/cancel is stored locally and capacity is not transactionally enforced. Visitors can browse published event details; members must sign in to register. Sole admin creates/edits/manages events and sets capacity. Full events automatically close registration. Cancelling a confirmed RSVP immediately releases the place. Capacity enforcement must be atomic on the server.
+Event data is static; RSVP/cancel is stored locally and capacity is not transactionally enforced. Visitors can browse published event details. Registration mode must be configurable per event by the sole admin through `registration_required` (default `true`). For required-registration events, signed-in members RSVP, capacity closes registration, and cancelling a confirmed RSVP immediately releases the place; capacity enforcement must be atomic on the server. For events with `registration_required = false`, members may attend without an RSVP and RSVP controls/operations are unavailable.
 
 ### Connect
 Contact form validates client-side and displays a success toast but does not persist. Backend direction: public contact submission with validation/rate limiting and private admin access.
@@ -66,7 +66,7 @@ Each section has its own General feed. General means all categories within that 
 | Follows | localStorage | `follows` |
 | Archive stories/comments/interactions | Seed data and localStorage | `archive_stories`, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads` |
 | Reports/admin actions | Not observed | `content_reports`, `admin_audit_logs` |
-| Events/RSVPs | Static data/localStorage | `events`, `event_rsvps` |
+| Events/RSVPs | Static data/localStorage | `events` (`registration_required` per event), `event_rsvps` only for required-registration events |
 | Contact enquiries | Not persisted | `contact_messages` |
 | Identity/session | Simulated localStorage | Supabase Auth + `profiles` |
 | Images | Browser data URLs | Supabase Storage paths |
@@ -79,7 +79,7 @@ Each section has its own General feed. General means all categories within that 
 | Create Community post / Archive story | No | Yes | Yes |
 | Edit/delete own post or story | No | Yes | Yes |
 | Like/comment/repost/bookmark/follow | No | Yes | Yes |
-| RSVP/cancel own RSVP | No | Yes | Yes |
+| RSVP/cancel own RSVP | No | Yes, only when event registration is required | Yes, only when event registration is required |
 | Create/edit/manage events and capacity | No | No | Yes |
 | Review reports/remove content | No | No | Yes |
 
@@ -89,7 +89,7 @@ Visitor is an unauthenticated state, not a persisted role. Signed-in roles are `
 
 - Public responses expose only published/visible content and safe profile fields; never expose email/phone publicly by default.
 - Reports target Community posts or Archive stories. Admin-only review; soft removal and audit history are recommended.
-- RSVP capacity must be concurrency-safe; cancellation frees a confirmed place immediately.
+- RSVP capacity must be concurrency-safe for events requiring registration; cancellation frees a confirmed place immediately. Events with registration disabled do not require or accept RSVPs.
 - Public contact intake needs abuse controls.
 - Supabase service-role key remains server-side.
 - Owner edits/deletes apply to their own Community posts and Archive stories; enforce ownership in NestJS and RLS. Prefer soft deletion/status transition to preserve moderation/audit context.
@@ -98,7 +98,7 @@ Visitor is an unauthenticated state, not a persisted role. Signed-in roles are `
 
 1. Should visitors be allowed to report content, or should reporting require an account? Public reporting reduces friction but needs stronger abuse controls.
 2. Which profile fields are public/editable? Email and phone should remain private by default.
-3. Should events support an optional registration closing date in addition to capacity? Recommended.
+3. Should events support an optional registration closing date in addition to capacity? Recommended; this remains separate from the confirmed per-event choice to require or not require registration.
 4. Is a waitlist needed? Excluded initially.
 5. Does existing browser-local content need a one-time authenticated import, or is it demo state?
 6. Should comment authors also be able to edit/delete their own comments? This is distinct from the confirmed post/story ownership policy.
