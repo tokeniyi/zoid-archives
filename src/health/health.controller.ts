@@ -1,4 +1,5 @@
 import { Controller, Get, Logger, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { SupabaseService } from '../supabase/supabase.service';
 
 type CheckResult = {
@@ -23,7 +24,7 @@ export class HealthController {
   }
 
   @Get('ready')
-  async getReadiness(@Res({ passthrough: true }) response: { statusCode: number }) {
+  async getReadiness(@Res({ passthrough: true }) response: Response) {
     const checks: {
       nestjs: CheckResult;
       supabase: CheckResult;
@@ -46,9 +47,7 @@ export class HealthController {
       };
       this.logger.error(
         'Readiness check failed: Supabase Auth API is unavailable',
-        supabaseResult.reason instanceof Error
-          ? supabaseResult.reason.stack
-          : String(supabaseResult.reason),
+        this.errorDetails(supabaseResult.reason),
       );
     }
 
@@ -59,22 +58,25 @@ export class HealthController {
       };
       this.logger.error(
         'Readiness check failed: Supabase Data API/database is unavailable',
-        databaseResult.reason instanceof Error
-          ? databaseResult.reason.stack
-          : String(databaseResult.reason),
+        this.errorDetails(databaseResult.reason),
       );
     }
 
     const isReady = Object.values(checks).every(
       (check) => check.status === 'ok',
     );
-
-    response.statusCode = isReady ? 200 : 503;
+    response.status(isReady ? 200 : 503);
 
     return {
       status: isReady ? 'ok' : 'error',
       checks,
       timestamp: new Date().toISOString(),
     };
+  }
+
+  private errorDetails(reason: unknown): string {
+    return reason instanceof Error
+      ? reason.stack ?? reason.message
+      : String(reason);
   }
 }
