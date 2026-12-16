@@ -86,19 +86,8 @@ create trigger on_auth_user_created after insert on auth.users
 insert into public.profiles (id, username, display_name, role, is_verified)
 select
   u.id,
-  left(
-    coalesce(
-      nullif(
-        left(lower(regexp_replace(
-          coalesce(nullif(trim(u.raw_user_meta_data ->> 'username'), ''),
-            split_part(coalesce(u.email, 'member'), '@', 1)),
-          '[^a-zA-Z0-9_]', '', 'g')), 21),
-        ''
-      ),
-      'member'
-    ) || '_' || left(replace(u.id::text, '-', ''), 8),
-    30
-  ),
+  (case when length(generated.base_username) < 3 then 'member' else generated.base_username end)
+    || '_' || left(replace(u.id::text, '-', ''), 8),
   left(coalesce(
     nullif(trim(u.raw_user_meta_data ->> 'display_name'), ''),
     nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
@@ -108,6 +97,12 @@ select
   'member',
   false
 from auth.users u
+cross join lateral (
+  select left(lower(regexp_replace(
+    coalesce(nullif(trim(u.raw_user_meta_data ->> 'username'), ''),
+      split_part(coalesce(u.email, 'member'), '@', 1)),
+    '[^a-zA-Z0-9_]', '', 'g')), 21) as base_username
+) generated
 on conflict (id) do nothing;
 
 revoke all on function public.handle_new_auth_user() from public, anon, authenticated;
