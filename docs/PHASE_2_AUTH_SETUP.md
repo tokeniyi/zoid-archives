@@ -26,7 +26,7 @@ Google and Apple OAuth are not included in this phase.
 
 Apply `supabase/migrations/20261216000000_phase_2_auth_profiles.sql` to the intended Supabase project. It creates `public.profiles`, a signup trigger that always provisions the `member` role, public/private profile access policies and restricted profile update grants.
 
-Review and test the migration before applying it to production. Existing Auth users are not backfilled by the signup trigger; create any required profile rows through a reviewed trusted operation.
+Review and test the migration before applying it to production. The migration backfills existing Auth users as members as well as provisioning profiles for new signups. Confirm the intended admin account after migration and promote it only through the trusted procedure below.
 
 ## Provisioning the sole admin
 
