@@ -1,0 +1,56 @@
+import { validateEnvironment } from './env.validation';
+
+const validEnvironment = {
+  SUPABASE_URL: 'http://127.0.0.1:54321',
+  SUPABASE_ANON_KEY: 'anon-key',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+};
+
+describe('validateEnvironment', () => {
+  it('applies safe defaults and normalizes the port and CORS origins', () => {
+    expect(
+      validateEnvironment({
+        ...validEnvironment,
+        CORS_ORIGIN: 'http://localhost:5173, https://example.com',
+      }),
+    ).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      API_PREFIX: 'api/v1',
+      CORS_ORIGIN: 'http://localhost:5173,https://example.com',
+    });
+  });
+
+  it('rejects missing Supabase configuration', () => {
+    expect(() =>
+      validateEnvironment({
+        SUPABASE_URL: validEnvironment.SUPABASE_URL,
+      }),
+    ).toThrow('SUPABASE_ANON_KEY is required');
+  });
+
+  it('rejects invalid ports and API prefixes', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        PORT: '70000',
+      }),
+    ).toThrow('PORT must be an integer');
+
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        API_PREFIX: '/api/v1/',
+      }),
+    ).toThrow('API_PREFIX must be a relative URL path');
+  });
+
+  it('rejects wildcard and malformed CORS origins', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        CORS_ORIGIN: '*',
+      }),
+    ).toThrow('CORS_ORIGIN contains an invalid origin');
+  });
+});

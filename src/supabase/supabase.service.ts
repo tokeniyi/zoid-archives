@@ -20,14 +20,14 @@ export class SupabaseService implements OnModuleInit {
 
     if (!url || !anonKey || !serviceRoleKey) {
       throw new Error(
-        'SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be configured.',
+        'Supabase configuration is incomplete. Check the required environment variables.',
       );
     }
 
     this.url = url.replace(/\/+$/, '');
     this.anonKey = anonKey;
     this.serviceRoleKey = serviceRoleKey;
-    this.adminClient = createClient(url, serviceRoleKey, {
+    this.adminClient = createClient(this.url, this.serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
