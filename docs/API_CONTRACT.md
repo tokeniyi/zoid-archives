@@ -24,10 +24,11 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/health` | Public | Liveness check for the NestJS process only; does not verify Supabase/database readiness. |
+| GET | `/health` | Public | Liveness check for the NestJS process only. Returns `200` while the process responds. |
+| GET | `/health/ready` | Public | Readiness check for NestJS, Supabase Auth API and the Supabase Data API/database. Returns `200` only when all checks pass; otherwise `503`. |
 | GET | `/auth/me` | Required | Verified identity and application profile/role. |
 
-A future readiness endpoint must perform a real dependency check and return a non-2xx response when a required dependency is unavailable. Do not treat the current liveness response as proof of Supabase connectivity.
+`GET /health` is deliberately a liveness probe and remains independent of external services. `GET /health/ready` independently checks Supabase Auth (`/auth/v1/health`) and the Supabase Data API (`/rest/v1/`, which requires database schema introspection). It reports each result separately alongside the NestJS process status. The response never includes credentials, raw upstream response bodies or internal exception details. Failed checks are logged server-side; the response contains a stable, non-sensitive message. Each dependency probe has a five-second timeout.
 
 Supabase client handles email/password signup, sign-in, sign-out, refresh, email confirmation and password reset. Frontend uses public anon key; backend verifies access tokens. No custom password store or parallel application JWT.
 
@@ -134,3 +135,22 @@ Validate MIME/size, generate paths server-side and prevent cross-user writes. St
 ## Implementation notes
 
 Do not use a global auth guard on the whole API. Public GET routes remain token-optional; protect only mutations and private resources. Enforce role and ownership in NestJS and RLS. Public profile projections must exclude email/phone.
+
+
+Readiness response example (all checks pass):
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "nestjs": { "status": "ok" },
+    "supabase": { "status": "ok" },
+    "database": { "status": "ok" }
+  },
+  "timestamp": "2026-12-16T10:00:00.000Z"
+}
+```
+
+When either dependency check fails, the endpoint returns `503 Service Unavailable`, sets the overall status to `error`, and marks only the failed component(s) as `error`. The NestJS check remains `ok` whenever the handler is able to respond.
+
+The `supabase` check represents the Supabase Auth API; the `database` check represents the Data API's ability to introspect the configured database schema. These are independent probes.
