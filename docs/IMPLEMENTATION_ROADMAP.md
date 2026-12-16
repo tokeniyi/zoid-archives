@@ -21,7 +21,7 @@ Core decisions above are confirmed. Remaining details: guest reporting, public p
 
 ## Phase 1 — Backend foundation
 
-NestJS config, environment handling, `/api/v1`, CORS allowlist, DTO validation, error handling, liveness endpoint, Supabase server clients, test harness and CI. The current `GET /health` endpoint is liveness-only: it confirms that the NestJS process responds and does not claim that Supabase is reachable. Add a separate readiness check when its dependency probe and deployment semantics are defined. The Supabase service exposes a clearly privileged service-role client only as `admin`, and creates per-request anon-key clients carrying the caller's access token so database requests remain subject to RLS. Verify clean build, liveness 200, validation and secret handling.
+NestJS config, environment handling, `/api/v1`, CORS allowlist, DTO validation, error handling, liveness endpoint, Supabase server clients, test harness and CI. The `GET /health` endpoint is liveness-only and remains independent of external services. `GET /health/ready` independently probes Supabase Auth and the Supabase Data API/database with bounded timeouts, reports NestJS/Supabase/database status in JSON, and returns 503 if either dependency is unavailable. Verify healthy and dependency-failure responses, independent failure reporting and safe logging. The Supabase service exposes a clearly privileged service-role client only as `admin`, and creates per-request anon-key clients carrying the caller's access token so database requests remain subject to RLS. Verify clean build, liveness 200, validation and secret handling.
 
 ## Phase 2 — Supabase Auth, profiles and access control
 
@@ -81,7 +81,7 @@ Review RLS, abuse controls, admin audit logs, safe logging, integration/e2e test
 | `contact` | Public contact intake and admin message handling. |
 | `uploads` | Signed Supabase Storage uploads. |
 | `supabase` | Shared server-side Supabase clients (request-scoped RLS client factory and explicitly privileged admin client). |
-| `health` | Liveness; readiness is a separate dependency-aware check. |
+| `health` | Liveness endpoint and dependency-aware readiness checks for Supabase Auth and the Data API/database. |
 | `common` | Shared guards, decorators, filters and helpers. |
 
 Keep domain tables within their feature modules; no module per join table.
