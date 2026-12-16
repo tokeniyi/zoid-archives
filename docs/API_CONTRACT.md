@@ -112,14 +112,18 @@ Content type is `post` or `archive_story`. Normal moderation does not hard-delet
 |---|---|---|---|
 | GET | `/events` | Public | Published events and availability. |
 | GET | `/events/:eventId` | Public | Event details. |
-| POST | `/admin/events` | Admin | Create event and capacity. |
-| PATCH | `/admin/events/:eventId` | Admin | Edit event/capacity/registration deadline/status. |
+| POST | `/admin/events` | Admin | Create event, registration mode and registration settings. |
+| PATCH | `/admin/events/:eventId` | Admin | Edit event, registration mode/capacity/deadline/status. |
 | DELETE | `/admin/events/:eventId` | Admin | Cancel/unpublish (prefer status transition). |
 | PUT | `/events/:eventId/rsvp` | Member | Register. |
 | DELETE | `/events/:eventId/rsvp` | Member | Cancel own RSVP. |
 | GET | `/events/:eventId/rsvp/me` | Member | Own RSVP. |
 
-Capacity counts confirmed RSVPs. Registration closes at capacity; the operation must be atomic and return 409 if full, cancelled, unpublished or past optional registration close time. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+Every event exposes `registrationRequired` in its public representation. Admins choose this per event when creating or updating it. Existing events and newly created events default to `true` to preserve the current RSVP-required behaviour.
+
+When `registrationRequired: true`, members must RSVP to register. Capacity counts confirmed RSVPs; registration closes at capacity or at the optional `registrationClosesAt` deadline. Registration must be atomic and return 409 if full, cancelled, unpublished or past the registration deadline. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+
+When `registrationRequired: false`, members may attend without registering. The event remains publicly readable, but RSVP registration and cancellation are not available for it; RSVP write attempts return `409 REGISTRATION_NOT_REQUIRED`. RSVP capacity and registration-deadline checks do not apply to these events. The event response still includes `registrationRequired: false` so clients can hide RSVP controls and explain that registration is not needed.
 
 ## Contact and uploads
 
