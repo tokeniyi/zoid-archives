@@ -70,13 +70,13 @@ export class ProfilesService {
 
   async updateOwnProfile(user: AuthenticatedUser, dto: UpdateProfileDto) {
     const update: Record<string, string> = {};
-    if (dto.username !== undefined) update.username = dto.username.toLowerCase();
-    if (dto.displayName !== undefined) update.display_name = dto.displayName;
-    if (dto.avatarUrl !== undefined) update.avatar_url = dto.avatarUrl;
-    if (dto.bio !== undefined) update.bio = dto.bio;
-    if (dto.phone !== undefined) update.phone = dto.phone;
-    if (dto.location !== undefined) update.location = dto.location;
-    if (dto.specialty !== undefined) update.specialty = dto.specialty;
+    if (typeof dto.username === 'string') update.username = dto.username.toLowerCase();
+    if (typeof dto.displayName === 'string') update.display_name = dto.displayName;
+    if (typeof dto.avatarUrl === 'string') update.avatar_url = dto.avatarUrl;
+    if (typeof dto.bio === 'string') update.bio = dto.bio;
+    if (typeof dto.phone === 'string') update.phone = dto.phone;
+    if (typeof dto.location === 'string') update.location = dto.location;
+    if (typeof dto.specialty === 'string') update.specialty = dto.specialty;
     if (!Object.keys(update).length) throw new BadRequestException('At least one editable profile field is required.');
 
     const { data, error } = await this.supabase.createUserClient(user.accessToken)
