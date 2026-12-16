@@ -15,6 +15,8 @@ create table if not exists public.profiles (
   constraint profiles_username_format check (username ~ '^[a-z0-9_]{3,30}$')
 );
 create unique index if not exists profiles_username_lower_unique on public.profiles (lower(username));
+-- The product has exactly one trusted-provisioned administrator account.
+create unique index if not exists profiles_single_admin_unique on public.profiles (role) where role = 'admin';
 create index if not exists profiles_created_at_id_idx on public.profiles (created_at desc, id desc);
 alter table public.profiles enable row level security;
 
