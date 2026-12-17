@@ -47,6 +47,33 @@ describe('EventsService', () => {
     service = new EventsService(db as SupabaseService);
   });
 
+  it('calculates public RSVP availability from database counts', async () => {
+    const nonRegistrationEvent = {
+      ...eventRow,
+      id: '44444444-4444-4444-8444-444444444444',
+      registration_required: false,
+      capacity: 1,
+    };
+    const rpc = jest.fn().mockResolvedValue({
+      data: [
+        { event_id: eventId, confirmed_count: '3' },
+        { event_id: nonRegistrationEvent.id, confirmed_count: '0' },
+      ],
+      error: null,
+    });
+    db.createPublicClient.mockReturnValue({ rpc });
+
+    const result = await (service as any).withAvailability([eventRow, nonRegistrationEvent]);
+
+    expect(rpc).toHaveBeenCalledWith('get_event_availability', {
+      p_event_ids: [eventId, nonRegistrationEvent.id],
+    });
+    expect(result[0].confirmedRsvps).toBe(3);
+    expect(result[0].spotsRemaining).toBe(7);
+    expect(result[1].confirmedRsvps).toBe(0);
+    expect(result[1].spotsRemaining).toBeNull();
+  });
+
   it('creates an event through the trusted RPC using the verified admin id', async () => {
     db.admin.rpc.mockResolvedValue({ data: eventRow, error: null });
     const result = await service.create(admin, {
