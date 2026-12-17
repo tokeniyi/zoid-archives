@@ -36,8 +36,14 @@ export class ArchivesService {
     const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories').update(p).eq('id',id).eq('author_id',u.id).select(FIELDS).single();
     if(error||!data)throw new BadRequestException('Unable to update Archive story.');return {data:(await this.authors([data]))[0]};}
   async remove(u:AuthenticatedUser,id:string){const s=await this.getForMutation(u,id);if(s.author_id!==u.id&&u.role!=='admin')throw new ForbiddenException('You can only delete your own Archive stories.');
-    const {error}=await this.db.admin.rpc('moderate_content',{p_admin_id:u.id,p_target_type:'archive_story',p_target_id:id,p_action:'remove',p_reason:'Author requested deletion'});
-    if(error)throw new BadRequestException('Unable to delete Archive story.');return {data:{id,deleted:true}};}
+    if(u.role==='admin'){
+      const {error}=await this.db.admin.rpc('moderate_content',{p_admin_id:u.id,p_target_type:'archive_story',p_target_id:id,p_action:'remove',p_reason:'Admin deleted Archive story'});
+      if(error)throw new BadRequestException('Unable to delete Archive story.');
+    }else{
+      const {error}=await this.db.admin.from('archive_stories').update({status:'deleted',deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id);
+      if(error)throw new BadRequestException('Unable to delete Archive story.');
+    }
+    return {data:{id,deleted:true}};}
   async comment(u:AuthenticatedUser,id:string,d:CreateArchiveCommentDto){await this.visible(id);const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_comments').insert({story_id:id,author_id:u.id,content:d.content.trim()}).select(COMMENTS).single();
     if(error||!data)throw new BadRequestException('Unable to create Archive comment.');return {data:(await this.commentAuthors([data]))[0]};}
   async interact(u:AuthenticatedUser,id:string,table:Interaction,enabled:boolean){await this.visible(id);const c=this.db.createUserClient(u.accessToken);
@@ -58,7 +64,7 @@ export class ArchivesService {
   private async authors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive authors.');
     const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,authorId:r.author_id,author:m.get(r.author_id)??null,title:r.title,location:r.location,storyYear:r.story_year,category:r.category,kit:r.kit,pullQuote:r.pull_quote,content:r.content,coverImagePath:r.cover_image_path,status:r.status,featured:r.featured,createdAt:r.created_at,updatedAt:r.updated_at}));}
   private async commentAuthors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive comment authors.');const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,storyId:r.story_id,authorId:r.author_id,author:m.get(r.author_id)??null,content:r.content,createdAt:r.created_at,updatedAt:r.updated_at}));}
-  private page(rows:any[],limit:number){const page=rows.slice(0,limit),last=page.at(-1);return {data:page,pagination:{limit,nextCursor:rows.length>limit&&last?this.encode(last.created_at,last.id):null}};}
+  private page(rows:any[],limit:number){const page=rows.slice(0,limit),last=page.at(-1);return {data:page,pagination:{limit,nextCursor:rows.length>limit&&last?this.encode(last.createdAt,last.id):null}};}
   private encode(t:string,id:string){return Buffer.from(JSON.stringify({t,id})).toString('base64url');}
   private cursor(v:string):{t:string,id:string}{try{const x=JSON.parse(Buffer.from(v,'base64url').toString());if(typeof x.t!=='string'||Number.isNaN(Date.parse(x.t))||!IsUuid(x.id))throw Error();return x;}catch{throw new BadRequestException('The Archive pagination cursor is invalid.');}}
 }
