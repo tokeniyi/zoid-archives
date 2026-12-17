@@ -7,7 +7,7 @@ NestJS REST API for ZOID community, athlete archives, events and contact.
 ## Contact and media upload rules
 
 - Public contact form requires a name (2–100 chars), valid email (max 254), topic (2–120 chars) and message (10–5,000 chars).
-- Contact submissions are limited to 5 per connection IP address per rolling hour. The database enforces the limit atomically and stores only a SHA-256 IP digest for rate limiting.
+- Contact submissions are limited to 5 per connection IP address per fixed one-hour window, anchored on the first submission. The database enforces the limit atomically and stores only a SHA-256 IP digest for rate limiting.
 - Enquiry statuses are `open`, `in_progress` and `resolved`; only admins can read or update enquiries.
 - Images use the public-read `zoid-media` bucket, allow JPEG/PNG/WebP only, and are limited to 5 MiB.
 - Upload purposes are `posts`, `archives` and `events`. The API creates paths scoped to the verified user and issues path-bound signed upload URLs. Browser-role direct writes are denied.
