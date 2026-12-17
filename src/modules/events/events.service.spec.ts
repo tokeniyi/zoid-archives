@@ -105,6 +105,8 @@ describe('EventsService', () => {
       timezone: 'Africa/Lagos',
       location: 'Lagos',
       division: 'ZOID TRACK',
+      registrationRequired: true,
+      status: 'draft',
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(db.admin.rpc).not.toHaveBeenCalled();
   });
@@ -196,6 +198,8 @@ describe('EventsService', () => {
       timezone: 'Africa/Lagos',
       location: 'Lagos',
       division: 'ZOID TRACK',
+      registrationRequired: true,
+      status: 'draft',
     })).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
