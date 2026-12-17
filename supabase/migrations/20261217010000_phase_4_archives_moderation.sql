@@ -56,7 +56,7 @@ grant select,insert,delete on public.archive_likes,public.archive_bookmarks to a
 grant select,insert,update on public.archive_reads to authenticated;
 grant insert(reporter_id,target_type,target_id,reason,details) on public.content_reports to authenticated;
 grant all on public.archive_stories,public.archive_comments,public.archive_likes,public.archive_bookmarks,public.archive_reads,public.content_reports,public.admin_audit_logs to service_role;
-grant update on public.posts to service_role;
+grant select,update on public.posts to service_role;
 grant select on public.profiles to service_role;
 create policy "public read published Archive stories" on public.archive_stories for select to anon,authenticated using(status='published' and deleted_at is null);
 create policy "members submit own published Archive stories" on public.archive_stories for insert to authenticated with check((select auth.uid())=author_id and status='published' and deleted_at is null and (cover_image_path is null or cover_image_path like('archives/'||(select auth.uid())::text||'/%')));
