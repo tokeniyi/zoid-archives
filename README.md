@@ -14,14 +14,46 @@ Phase 1 backend foundation and Phase 2 authentication/profile/access-control imp
 ## Requirements and setup
 - Node.js 20+
 - npm 10+ (or compatible package manager)
-- Supabase project for integration work
+- Supabase CLI for local development, and/or a Supabase Cloud project
 
-```bash
-npm install
-cp .env.example .env
-# Fill in Supabase values
+Install dependencies and create a local environment file:
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+```
+
+Start the local Supabase stack and copy its API URL, anon key and service-role key from `npx supabase status` into `.env.local`:
+
+```powershell
+npx supabase start
+npx supabase status
+```
+
+The backend defaults to the local target and loads `.env.local`. Start it with:
+
+```powershell
 npm run start:dev
 ```
+
+To run the backend against Supabase Cloud from a local machine, create `.env.cloud` from `.env.cloud.example`, fill it with the Cloud project's URL and keys, and select that target **before** starting NestJS:
+
+```powershell
+Copy-Item .env.cloud.example .env.cloud
+$env:SUPABASE_TARGET = "cloud"
+npm run start:dev
+```
+
+To switch back to local:
+
+```powershell
+$env:SUPABASE_TARGET = "local"
+npm run start:dev
+```
+
+For production, set `SUPABASE_TARGET=cloud` and inject the Cloud project's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` through the hosting provider's environment/secret configuration. Do not commit `.env.local`, `.env.cloud` or real keys.
+
+Local and Cloud are separate Supabase projects with separate data. Apply and verify migrations against each project deliberately; changing the target only changes which project the backend connects to.
 
 Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
 
