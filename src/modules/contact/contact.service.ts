@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateContactMessageDto, UpdateContactMessageDto } from './contact.dto';
@@ -18,11 +18,11 @@ export class ContactService {
       p_message: dto.message.trim(),
     });
 
-    if (error) throw new BadRequestException('Unable to submit contact message.');
+    if (error) throw new InternalServerErrorException('Unable to submit contact message.');
     if (data?.rateLimited === true) {
       throw new HttpException('Too many contact submissions. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
     }
-    if (!data?.data?.id) throw new BadRequestException('Contact submission returned an invalid result.');
+    if (!data?.data?.id) throw new InternalServerErrorException('Contact submission returned an invalid result.');
     return { data: { id: data.data.id, status: data.data.status, createdAt: data.data.created_at } };
   }
 
@@ -31,7 +31,7 @@ export class ContactService {
       .select('id,name,email,topic,message,status,created_at')
       .order('created_at', { ascending: false })
       .limit(100);
-    if (error) throw new BadRequestException('Unable to retrieve contact messages.');
+    if (error) throw new InternalServerErrorException('Unable to retrieve contact messages.');
     return { data: data ?? [] };
   }
 
@@ -44,7 +44,7 @@ export class ContactService {
     if (error) {
       if (error.code === 'P0002') throw new NotFoundException('Contact message not found.');
       if (error.code === '42501') throw new HttpException('You do not have permission to update contact messages.', HttpStatus.FORBIDDEN);
-      throw new BadRequestException('Unable to update contact message.');
+      throw new InternalServerErrorException('Unable to update contact message.');
     }
     return { data };
   }
