@@ -158,6 +158,19 @@ Changing capacity to a value below the current confirmed RSVP count is rejected 
 | PATCH | `/admin/contact/messages/:messageId` | Admin | Update status. |
 | POST | `/uploads/sign` | Member | Create signed Supabase Storage upload target. |
 
+Contact submission fields and validation:
+
+| Field | Type | Rules |
+|---|---|---|
+| `name` | string | Required, 2–100 characters |
+| `email` | string | Required valid email, maximum 254 characters |
+| `topic` | string | Required, 2–120 characters |
+| `message` | string | Required, 10–5,000 characters |
+
+Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a rolling one-hour window; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
+
+Uploads use the public-read `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`; maximum file size is 5 MiB (5,242,880 bytes). Allowed purposes are `posts`, `archives` and `events`. The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path. Public reads are intentional; browser-role direct writes are denied, and the server-role key is never returned.
+
 Validate MIME/size, generate paths server-side and prevent cross-user writes. Store object paths, not base64 blobs.
 
 ## Implementation notes
