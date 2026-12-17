@@ -4,12 +4,21 @@ NestJS REST API for ZOID community, athlete archives, events and contact.
 
 **Stack:** NestJS + TypeScript, Supabase Auth, Supabase PostgreSQL and Supabase Storage. No ORM, Redis, microservices or separate database.
 
+## Contact and media upload rules
+
+- Public contact form requires a name (2–100 chars), valid email (max 254), topic (2–120 chars) and message (10–5,000 chars).
+- Contact submissions are limited to 5 per connection IP address per fixed one-hour window, anchored on the first submission. The database enforces the limit atomically and stores only a SHA-256 IP digest for rate limiting.
+- Enquiry statuses are `open`, `in_progress` and `resolved`; only admins can read or update enquiries.
+- Images use the public-read `zoid-media` bucket, allow JPEG/PNG/WebP only, and are limited to 5 MiB.
+- Upload purposes are `posts`, `archives` and `events`. The API creates paths scoped to the verified user and issues path-bound signed upload URLs. Browser-role direct writes are denied.
+- The service-role key remains server-only.
+
 ## Scope
 In scope: profiles, community posts/interactions, archive stories/submissions, events/RSVPs, contact enquiries, image uploads, authentication and authorization.
 Out of scope: storefront, products, cart, checkout, orders, delivery, inventory and commerce administration.
 
 ## Status
-Phase 1 backend foundation and Phase 2 authentication/profile/access-control implementation are merged into `main`. Phase 3 implements the Community API and its Supabase schema. Phase 4 implements Archives and content moderation. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md) and [Phase 2 Auth setup](docs/PHASE_2_AUTH_SETUP.md).
+Phase 1 backend foundation and Phase 2 authentication/profile/access-control implementation are merged into `main`. Phase 3 implements the Community API and its Supabase schema. Phase 4 implements Archives and content moderation. Phase 5 implements Events and RSVP capacity. Phase 6 implements Contact and signed media uploads. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md) and [Phase 2 Auth setup](docs/PHASE_2_AUTH_SETUP.md).
 
 ## Requirements and setup
 - Node.js 20+

@@ -131,17 +131,23 @@
   },
 
   "storage": {
-    "enabled": false,
-    // The maximum file size allowed (e.g. "5MB", "500KB").
-    "file_size_limit": "50MiB",
+    "enabled": true,
+    // Phase 6 limits uploads to 5 MiB and the bucket-specific allowlist below.
+    "file_size_limit": "5MiB",
 
     // Uncomment to configure local storage buckets
     "buckets": {
       "images": {
         "public": false,
-        "file_size_limit": "50MiB",
+        "file_size_limit": "5MiB",
         "allowed_mime_types": ["image/png", "image/jpeg"],
         "objects_path": "./images"
+      },
+      "zoid-media": {
+        "public": true,
+        "file_size_limit": "5MiB",
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+        "objects_path": "./zoid-media"
       }
     },
 

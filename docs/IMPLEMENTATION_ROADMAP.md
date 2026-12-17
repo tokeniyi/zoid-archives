@@ -57,7 +57,21 @@ Verify visitors can browse both event types but cannot RSVP; non-admin cannot ma
 
 ## Phase 6 — Contact and uploads
 
-Public contact intake with rate limiting; admin-only enquiry management; Storage bucket/policies and signed uploads. Verify contact privacy, abuse controls, file constraints, cross-user isolation and server-only service key.
+Public contact intake with validation and PostgreSQL-enforced rate limiting; admin-only enquiry listing/status management; public-read `zoid-media` bucket and path-bound signed uploads.
+
+Approved Contact rules:
+- Required `name` (2–100 characters), `email` (valid email, max 254), `topic` (2–120) and `message` (10–5,000).
+- Enquiry statuses: `open`, `in_progress`, `resolved`.
+- Maximum 5 submissions per connection IP address per fixed one-hour window, anchored on the first submission. PostgreSQL enforces this atomically across API instances; only a SHA-256 digest is retained for rate limiting.
+
+Approved Upload rules:
+- Bucket `zoid-media`, public reads, 5 MiB maximum object size.
+- MIME allowlist: JPEG, PNG and WebP.
+- Purposes: `posts`, `archives`, `events`.
+- API-generated path: `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot choose the path or identity.
+- Signed upload URL/token is issued by the server. Browser-role direct writes are denied.
+
+Verify DTO boundary validation, success and 429 contact responses, admin-only enquiry access/status changes, PostgreSQL rate-limit concurrency, upload MIME/size rejection, signed path ownership, public read behaviour, denied direct/cross-user writes and server-only service key.
 
 ## Phase 7 — Frontend integration and data transition
 

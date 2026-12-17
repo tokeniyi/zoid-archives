@@ -96,7 +96,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Reports and moderation
 
@@ -136,7 +136,7 @@ Event create/update fields:
 | `registrationRequired` | boolean | Defaults to `true` |
 | `capacity` | integer or null | Non-negative; null means unlimited |
 | `registrationClosesAt` | ISO-8601 timestamp or null | Optional; for registration-required events, cannot be later than event start |
-| `imagePath` | string or null | Optional Storage object path; upload workflow is Phase 6 |
+| `imagePath` | string or null | Optional Storage object path; obtain uploads through `POST /uploads/sign` |
 | `status` | `draft`, `published`, `cancelled` | Create accepts draft/published (default draft); PATCH supports all three |
 
 Public event records expose the fields above plus `confirmedRsvps` and `spotsRemaining`. These counts contain no member identity data. A null `spotsRemaining` means no RSVP capacity applies (unlimited or registration not required). The `createdBy` identity is not exposed.
@@ -157,6 +157,19 @@ Changing capacity to a value below the current confirmed RSVP count is rejected 
 | GET | `/admin/contact/messages` | Admin | Read enquiries. |
 | PATCH | `/admin/contact/messages/:messageId` | Admin | Update status. |
 | POST | `/uploads/sign` | Member | Create signed Supabase Storage upload target. |
+
+Contact submission fields and validation:
+
+| Field | Type | Rules |
+|---|---|---|
+| `name` | string | Required, 2–100 characters |
+| `email` | string | Required valid email, maximum 254 characters |
+| `topic` | string | Required, 2–120 characters |
+| `message` | string | Required, 10–5,000 characters |
+
+Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a fixed one-hour window anchored on the first submission; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
+
+Uploads use the public-read `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`; maximum file size is 5 MiB (5,242,880 bytes). Allowed purposes are `posts`, `archives` and `events`. The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path. Public reads are intentional; browser-role direct writes are denied, and the server-role key is never returned.
 
 Validate MIME/size, generate paths server-side and prevent cross-user writes. Store object paths, not base64 blobs.
 
