@@ -10,7 +10,7 @@ describe('ArchivesService', () => {
   let db: any;
 
   beforeEach(() => {
-    db = { createPublicClient: jest.fn(), createUserClient: jest.fn(), admin: { rpc: jest.fn() } };
+    db = { createPublicClient: jest.fn(), createUserClient: jest.fn(), admin: { rpc: jest.fn(), from: jest.fn() } };
     service = new ArchivesService(db as SupabaseService);
   });
 
@@ -43,6 +43,21 @@ describe('ArchivesService', () => {
     const from = jest.fn().mockReturnValue({ select });
     db.createUserClient.mockReturnValue({ from });
     await expect(service.update(user, '22222222-2222-4222-8222-222222222222', { title: 'Updated story' })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('soft-deletes an owned story through the caller client, not the service-role client', async () => {
+    const storyId = '22222222-2222-4222-8222-222222222222';
+    const lookup = { eq: jest.fn().mockReturnThis(), maybeSingle: jest.fn().mockResolvedValue({
+      data: { id: storyId, author_id: user.id, status: 'published', deleted_at: null }, error: null,
+    }) };
+    const update = { eq: jest.fn().mockReturnThis(), is: jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: { id: storyId }, error: null }) };
+    db.createUserClient
+      .mockReturnValueOnce({ from: () => ({ select: () => lookup }) })
+      .mockReturnValueOnce({ from: () => ({ update: () => update }) });
+
+    await expect(service.remove(user, storyId)).resolves.toEqual({ data: { id: storyId, deleted: true } });
+    expect(db.admin.from).not.toHaveBeenCalled();
   });
 
   it('rejects an empty update before database access', async () => {
