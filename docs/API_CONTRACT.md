@@ -79,25 +79,6 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/archives` | Public | Archive-only published feed; category/query/sort/cursor filters. |
-| GET | `/archives/:storyId` | Public | Published story. |
-| GET | `/archives/:storyId/comments` | Public | Visible comments. |
-| POST | `/archives/submissions` | Member | Submit story; immediately published. |
-| PATCH | `/archives/:storyId` | Member owner | Edit own story. |
-| DELETE | `/archives/:storyId` | Member owner / Admin | Delete own story or admin-remove. |
-| POST | `/archives/:storyId/comments` | Member | Comment. |
-| PUT/DELETE | `/archives/:storyId/like` | Member | Like/unlike. |
-| PUT/DELETE | `/archives/:storyId/bookmark` | Member | Bookmark/remove bookmark. |
-| PUT | `/archives/:storyId/read` | Member | Record reading history. |
-| GET | `/bookmarks/archives` | Member | Own saved stories. |
-| GET | `/archives/reading-history` | Member | Own reading history. |
-
-Submission fields include title, location, year, category, optional kit/pull quote, content and cover image path. Server derives author from token and sets status to published. Client cannot choose another author or moderation state. Owner may later edit/delete; public reads immediately reflect a successful submission. `GET /archives?category=general` returns all visible Archive stories only.
-
-## Archives — long-form athlete stories
-
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
 | GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
 | GET | `/archives/:storyId` | Public | Published story details. |
 | GET | `/archives/:storyId/comments` | Public | Visible comments. |
