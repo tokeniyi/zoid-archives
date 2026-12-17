@@ -167,7 +167,7 @@ Contact submission fields and validation:
 | `topic` | string | Required, 2–120 characters |
 | `message` | string | Required, 10–5,000 characters |
 
-Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a rolling one-hour window; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
+Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a fixed one-hour window anchored on the first submission; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
 
 Uploads use the public-read `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`; maximum file size is 5 MiB (5,242,880 bytes). Allowed purposes are `posts`, `archives` and `events`. The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path. Public reads are intentional; browser-role direct writes are denied, and the server-role key is never returned.
 
