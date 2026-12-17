@@ -38,6 +38,11 @@ describe('UploadsService', () => {
     expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
+  it('rejects unapproved upload purposes before contacting Storage', async () => {
+    await expect(service.sign(member, { purpose: '../other-user' as any, contentType: 'image/jpeg' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(createSignedUploadUrl).not.toHaveBeenCalled();
+  });
+
   it('fails closed when Supabase cannot issue a signed upload target', async () => {
     createSignedUploadUrl.mockResolvedValue({ data: null, error: { message: 'storage unavailable' } });
     await expect(service.sign(member, { purpose: 'posts', contentType: 'image/jpeg' })).rejects.toBeInstanceOf(BadRequestException);
