@@ -18,7 +18,7 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 - Cursor pagination `?limit=20&cursor=<opaque_cursor>`; default 20, maximum 50.
 - Status codes: 400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict/capacity, 429 rate limited.
 - Interaction writes are idempotent.
-- Feed category values: `general`, `football`, `basketball`, `baseball`, `track`. General is query-only; content requires one sport category.
+- Feed category values are data-driven. `general` is query-only; stored content must reference an active category enabled for that section. Retrieve available values from `GET /categories`.
 
 ## Health and auth
 
@@ -46,7 +46,7 @@ Supabase client handles email/password signup, sign-in, sign-out, refresh, email
 
 Never expose email/phone in public profiles. Role and verification are not user-editable.
 
-## Community — everyday posts
+## Sport categories\n\n| Method | Path | Auth | Purpose |\n|---|---|---|---|\n| GET | `/categories` | Public | List active sport categories and the sections in which each is enabled. Optional `section=community` or `section=archives` filters the result. |\n\nCategory slugs are stored in `sport_categories`, shared by the two independent content domains. To add a sport, insert a category row and enable it for Community, Archives or both; no DTO or application-code change is required. `general` is never inserted as a category.\n\n## Community — everyday posts
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
@@ -92,7 +92,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths must be within `archives/<user-id>/...`. `category=general` returns all Archive sport categories and never Community posts.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and a required `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths are mandatory and must be within `archives/<user-id>/...`; a story without a cover image is rejected. `category=general` returns all Archive sport categories and never Community posts.
 
 ## Reports and moderation
 
