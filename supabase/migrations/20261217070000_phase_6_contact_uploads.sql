@@ -121,6 +121,8 @@ grant execute on function public.update_contact_message_status(uuid, uuid, text)
 
 -- Public reads are intentional. No browser role receives INSERT/UPDATE/DELETE policies:
 -- writes are possible only with server-issued, path-bound signed upload tokens.
+alter table storage.objects enable row level security;
+
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
 values ('zoid-media', 'zoid-media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set
