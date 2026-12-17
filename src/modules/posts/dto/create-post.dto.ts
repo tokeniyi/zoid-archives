@@ -8,7 +8,7 @@ export class CreatePostDto {
   content!: string;
 
   @IsString()
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/)
   @MaxLength(64)
   category!: string;
 
