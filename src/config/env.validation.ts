@@ -9,11 +9,6 @@ type Environment = Record<string, unknown>;
 export function validateEnvironment(config: Environment): Environment {
   const errors: string[] = [];
 
-  const supabaseTarget = config.SUPABASE_TARGET ?? 'local';
-  if (supabaseTarget !== 'local' && supabaseTarget !== 'cloud') {
-    errors.push('SUPABASE_TARGET must be either local or cloud.');
-  }
-
   for (const key of REQUIRED_VARIABLES) {
     if (typeof config[key] !== 'string' || !config[key].trim()) {
       errors.push(`${key} is required.`);
@@ -26,9 +21,6 @@ export function validateEnvironment(config: Environment): Environment {
       const parsed = new URL(supabaseUrl);
       if (!['http:', 'https:'].includes(parsed.protocol)) {
         errors.push('SUPABASE_URL must use HTTP or HTTPS.');
-      }
-      if (supabaseTarget === 'cloud' && parsed.protocol !== 'https:') {
-        errors.push('Cloud Supabase connections must use HTTPS.');
       }
     } catch {
       errors.push('SUPABASE_URL must be a valid URL.');
@@ -85,7 +77,6 @@ export function validateEnvironment(config: Environment): Environment {
 
   return {
     ...config,
-    SUPABASE_TARGET: supabaseTarget,
     NODE_ENV: nodeEnv,
     PORT: Number(port),
     API_PREFIX: apiPrefix,
