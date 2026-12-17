@@ -23,12 +23,12 @@ export function validateEnvironment(config: Environment): Environment {
   const supabaseUrl = config.SUPABASE_URL;
   if (typeof supabaseUrl === 'string' && supabaseUrl.trim()) {
     try {
-      const parsed = new URL(supabaseUrl);
+      const parsed = new URL(supabaseUrl.trim());
       if (!['http:', 'https:'].includes(parsed.protocol)) {
         errors.push('SUPABASE_URL must use HTTP or HTTPS.');
       }
-      if (supabaseTarget === 'cloud' && parsed.protocol !== 'https:') {
-        errors.push('Cloud Supabase connections must use HTTPS.');
+      if ((supabaseTarget === 'cloud' || config.NODE_ENV === 'production') && parsed.protocol !== 'https:') {
+        errors.push('Cloud and production Supabase connections must use HTTPS.');
       }
     } catch {
       errors.push('SUPABASE_URL must be a valid URL.');
@@ -86,6 +86,7 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     SUPABASE_TARGET: supabaseTarget,
+    SUPABASE_URL: typeof config.SUPABASE_URL === 'string' ? config.SUPABASE_URL.trim().replace(/\\/+$/, '') : config.SUPABASE_URL,
     NODE_ENV: nodeEnv,
     PORT: Number(port),
     API_PREFIX: apiPrefix,

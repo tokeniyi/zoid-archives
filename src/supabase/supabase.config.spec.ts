@@ -76,6 +76,10 @@ describe('resolveSupabaseConnection', () => {
     ).toThrow('Supabase cloud configuration is incomplete');
   });
 
+  it('rejects an insecure URL in production even when local target is selected', () => {
+    expect(() => resolveSupabaseConnection({ ...localEnvironment, NODE_ENV: 'production' })).toThrow('Cloud and production Supabase connections must use HTTPS');
+  });
+
   it('rejects an insecure Cloud URL', () => {
     expect(() =>
       resolveSupabaseConnection({
@@ -84,6 +88,6 @@ describe('resolveSupabaseConnection', () => {
         SUPABASE_ANON_KEY: 'cloud-anon-key',
         SUPABASE_SERVICE_ROLE_KEY: 'cloud-service-role-key',
       }),
-    ).toThrow('Cloud Supabase connections must use HTTPS');
+    ).toThrow('Cloud and production Supabase connections must use HTTPS');
   });
 });

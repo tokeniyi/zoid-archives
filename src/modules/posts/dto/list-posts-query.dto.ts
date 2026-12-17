@@ -1,10 +1,10 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 
 export class ListPostsQueryDto {
   @IsOptional()
   @IsString()
-  @Matches(/^(general|[a-z0-9]+(?:-[a-z0-9]+)*)$/)
+  @IsIn(['general', 'football', 'basketball', 'baseball', 'track'])
   category?: string;
 
   @IsOptional()

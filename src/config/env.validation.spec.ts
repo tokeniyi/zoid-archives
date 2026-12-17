@@ -43,7 +43,15 @@ describe('validateEnvironment', () => {
         SUPABASE_TARGET: 'cloud',
         SUPABASE_URL: 'http://project-ref.supabase.co',
       }),
-    ).toThrow('Cloud Supabase connections must use HTTPS');
+    ).toThrow('Cloud and production Supabase connections must use HTTPS');
+  });
+
+  it('normalizes whitespace and trailing slashes in the Supabase URL', () => {
+    expect(validateEnvironment({ ...validEnvironment, SUPABASE_URL: '  http://127.0.0.1:54321///  ' }).SUPABASE_URL).toBe('http://127.0.0.1:54321');
+  });
+
+  it('requires HTTPS for production even if the local target is selected', () => {
+    expect(() => validateEnvironment({ ...validEnvironment, NODE_ENV: 'production' })).toThrow('Cloud and production Supabase connections must use HTTPS');
   });
 
   it('rejects unsupported Supabase targets', () => {

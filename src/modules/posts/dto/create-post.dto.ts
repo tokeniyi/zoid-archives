@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreatePostDto {
   @IsString()
@@ -8,7 +8,7 @@ export class CreatePostDto {
   content!: string;
 
   @IsString()
-  @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @IsIn(['football', 'basketball', 'baseball', 'track'])
   @MaxLength(64)
   category!: string;
 

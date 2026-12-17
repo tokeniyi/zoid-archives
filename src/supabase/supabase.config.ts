@@ -22,6 +22,7 @@ export function resolveSupabaseConnection(
   const configuredUrl = environment.SUPABASE_URL;
   const anonKey = environment.SUPABASE_ANON_KEY;
   const serviceRoleKey = environment.SUPABASE_SERVICE_ROLE_KEY;
+  const nodeEnv = environment.NODE_ENV ?? 'development';
 
   if (target !== 'local' && target !== 'cloud') {
     throw new Error('SUPABASE_TARGET must be either local or cloud.');
@@ -52,8 +53,8 @@ export function resolveSupabaseConnection(
     throw new Error('SUPABASE_URL must use HTTP or HTTPS.');
   }
 
-  if (target === 'cloud' && parsedUrl.protocol !== 'https:') {
-    throw new Error('Cloud Supabase connections must use HTTPS.');
+  if ((target === 'cloud' || nodeEnv === 'production') && parsedUrl.protocol !== 'https:') {
+    throw new Error('Cloud and production Supabase connections must use HTTPS.');
   }
 
   return Object.freeze({

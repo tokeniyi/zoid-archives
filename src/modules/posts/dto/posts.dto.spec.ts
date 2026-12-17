@@ -10,9 +10,16 @@ describe('Community DTO validation', () => {
     expect(await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
   });
 
-  it('accepts a new category slug without changing application code', async () => {
+  it('accepts each supported stored Community category', async () => {
+    for (const category of ['football', 'basketball', 'baseball', 'track']) {
+      const dto = Object.assign(new CreatePostDto(), { content: 'A community update', category });
+      expect(await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
+    }
+  });
+
+  it('rejects categories outside the backend contract', async () => {
     const dto = Object.assign(new CreatePostDto(), { content: 'A community update', category: 'rugby' });
-    expect(await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
+    expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).some((error) => error.property === 'category')).toBe(true);
   });
 
   it('rejects general as a stored Community category', async () => {

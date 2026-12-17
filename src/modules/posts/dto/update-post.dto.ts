@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class UpdatePostDto {
   @ValidateIf((_object, value) => value !== undefined)
@@ -10,7 +10,7 @@ export class UpdatePostDto {
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsString()
-  @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @IsIn(['football', 'basketball', 'baseball', 'track'])
   @MaxLength(64)
   category?: string;
 
