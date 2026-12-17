@@ -9,12 +9,10 @@ const validEnvironment = {
 
 describe('validateEnvironment', () => {
   it('applies safe defaults and normalizes the port and CORS origins', () => {
-    expect(
-      validateEnvironment({
-        ...validEnvironment,
-        CORS_ORIGIN: 'http://localhost:5173, https://example.com',
-      }),
-    ).toMatchObject({
+    expect(validateEnvironment({
+      ...validEnvironment,
+      CORS_ORIGIN: 'http://localhost:5173, https://example.com',
+    })).toMatchObject({
       SUPABASE_TARGET: 'local',
       NODE_ENV: 'development',
       PORT: 3000,
@@ -23,68 +21,62 @@ describe('validateEnvironment', () => {
     });
   });
 
-  it('defaults the Supabase target to local when it is omitted', () => {
+  it('defaults the Supabase target to local when omitted', () => {
     const { SUPABASE_TARGET: _target, ...withoutTarget } = validEnvironment;
     expect(validateEnvironment(withoutTarget).SUPABASE_TARGET).toBe('local');
   });
 
   it('accepts a cloud target only with an HTTPS project URL', () => {
-    expect(
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'cloud',
-        SUPABASE_URL: 'https://project-ref.supabase.co',
-      }).SUPABASE_TARGET,
-    ).toBe('cloud');
+    expect(validateEnvironment({
+      ...validEnvironment,
+      SUPABASE_TARGET: 'cloud',
+      SUPABASE_URL: 'https://project-ref.supabase.co',
+    }).SUPABASE_TARGET).toBe('cloud');
 
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'cloud',
-        SUPABASE_URL: 'http://project-ref.supabase.co',
-      }),
-    ).toThrow('Cloud Supabase connections must use HTTPS');
+    expect(() => validateEnvironment({
+      ...validEnvironment,
+      SUPABASE_TARGET: 'cloud',
+      SUPABASE_URL: 'http://project-ref.supabase.co',
+    })).toThrow('Cloud and production Supabase connections must use HTTPS');
+  });
+
+  it('rejects HTTP Supabase URLs in production even if local target is selected', () => {
+    expect(() => validateEnvironment({
+      ...validEnvironment,
+      NODE_ENV: 'production',
+      SUPABASE_TARGET: 'local',
+    })).toThrow('Cloud and production Supabase connections must use HTTPS');
+  });
+
+  it('normalizes whitespace and trailing slashes in the Supabase URL', () => {
+    expect(validateEnvironment({
+      ...validEnvironment,
+      SUPABASE_URL: '  https://project-ref.supabase.co///  ',
+    }).SUPABASE_URL).toBe('https://project-ref.supabase.co');
   });
 
   it('rejects unsupported Supabase targets', () => {
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'staging',
-      }),
-    ).toThrow('SUPABASE_TARGET must be either local or cloud');
+    expect(() => validateEnvironment({
+      ...validEnvironment,
+      SUPABASE_TARGET: 'staging',
+    })).toThrow('SUPABASE_TARGET must be either local or cloud');
   });
 
   it('rejects missing Supabase configuration', () => {
-    expect(() =>
-      validateEnvironment({
-        SUPABASE_URL: validEnvironment.SUPABASE_URL,
-      }),
-    ).toThrow('SUPABASE_ANON_KEY is required');
+    expect(() => validateEnvironment({
+      SUPABASE_URL: validEnvironment.SUPABASE_URL,
+    })).toThrow('SUPABASE_ANON_KEY is required');
   });
 
   it('rejects invalid ports and API prefixes', () => {
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        PORT: '70000',
-      }),
-    ).toThrow('PORT must be an integer');
-
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        API_PREFIX: '/api/v1/',
-      }),
-    ).toThrow('API_PREFIX must be a relative URL path');
+    expect(() => validateEnvironment({ ...validEnvironment, PORT: '70000' }))
+      .toThrow('PORT must be an integer');
+    expect(() => validateEnvironment({ ...validEnvironment, API_PREFIX: '/api/v1/' }))
+      .toThrow('API_PREFIX must be a relative URL path');
   });
 
   it('rejects wildcard and malformed CORS origins', () => {
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        CORS_ORIGIN: '*',
-      }),
-    ).toThrow('CORS_ORIGIN contains an invalid origin');
+    expect(() => validateEnvironment({ ...validEnvironment, CORS_ORIGIN: '*' }))
+      .toThrow('CORS_ORIGIN contains an invalid origin');
   });
 });
