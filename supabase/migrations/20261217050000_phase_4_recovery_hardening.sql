@@ -11,6 +11,11 @@ end;
 $$;
 alter table public.posts drop constraint if exists posts_category_fkey;
 alter table public.archive_stories drop constraint if exists archive_stories_category_fkey;
+
+-- Keep the historical table for migration compatibility, but remove the abandoned
+-- dynamic-category surface: no backend endpoint or client role can query it.
+drop policy if exists "public can read active sport categories" on public.sport_categories;
+revoke all on public.sport_categories from public,anon,authenticated,service_role;
 do $$
 begin
   if not exists (select 1 from pg_constraint where conrelid='public.posts'::regclass and conname='posts_phase4_fixed_category_check') then
