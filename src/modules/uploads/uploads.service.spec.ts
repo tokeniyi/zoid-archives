@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { UploadsService } from './uploads.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -43,8 +43,13 @@ describe('UploadsService', () => {
     expect(createSignedUploadUrl).not.toHaveBeenCalled();
   });
 
-  it('fails closed when Supabase cannot issue a signed upload target', async () => {
+  it('returns 500 when Storage cannot issue a signed upload target', async () => {
     createSignedUploadUrl.mockResolvedValue({ data: null, error: { message: 'storage unavailable' } });
-    await expect(service.sign(member, { purpose: 'posts', contentType: 'image/jpeg' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.sign(member, { purpose: 'posts', contentType: 'image/jpeg' })).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+
+  it('returns 500 when Storage returns an incomplete signed upload target', async () => {
+    createSignedUploadUrl.mockResolvedValue({ data: { signedUrl: null, token: null }, error: null });
+    await expect(service.sign(member, { purpose: 'posts', contentType: 'image/jpeg' })).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreateUploadSignatureDto } from './uploads.dto';
@@ -27,7 +27,7 @@ export class UploadsService {
       .createSignedUploadUrl(path, { upsert: false });
 
     if (error || !data?.signedUrl || !data.token) {
-      throw new BadRequestException('Unable to create a signed upload target.');
+      throw new InternalServerErrorException('Unable to create a signed upload target.');
     }
 
     return {

@@ -1,4 +1,4 @@
-import { HttpException, NotFoundException } from '@nestjs/common';
+import { HttpException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ContactService } from './contact.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
@@ -45,12 +45,34 @@ describe('ContactService', () => {
     expect((error as HttpException).getStatus()).toBe(429);
   });
 
+  it('returns 500 when the contact submission RPC fails', async () => {
+    db.admin.rpc.mockResolvedValue({ data: null, error: { message: 'database unavailable' } });
+    await expect(service.create({
+      name: 'Ada', email: 'ada@example.com', topic: 'Help', message: 'Please help me with this issue.',
+    }, '127.0.0.1')).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+
+  it('returns 500 when the contact submission RPC returns an invalid result', async () => {
+    db.admin.rpc.mockResolvedValue({ data: { rateLimited: false }, error: null });
+    await expect(service.create({
+      name: 'Ada', email: 'ada@example.com', topic: 'Help', message: 'Please help me with this issue.',
+    }, '127.0.0.1')).rejects.toBeInstanceOf(InternalServerErrorException);
+  });
+
   it('lists enquiries through the privileged server client', async () => {
     const order = jest.fn().mockResolvedValue({ data: [], error: null });
     const select = jest.fn().mockReturnValue({ order: jest.fn().mockReturnValue({ limit: order }) });
     db.admin.from.mockReturnValue({ select });
     await expect(service.list()).resolves.toEqual({ data: [] });
     expect(db.admin.from).toHaveBeenCalledWith('contact_messages');
+  });
+
+  it('returns 500 when enquiry listing fails', async () => {
+    const limit = jest.fn().mockResolvedValue({ data: null, error: { message: 'database unavailable' } });
+    const order = jest.fn().mockReturnValue({ limit });
+    const select = jest.fn().mockReturnValue({ order });
+    db.admin.from.mockReturnValue({ select });
+    await expect(service.list()).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 
   it('updates status using the verified admin identity', async () => {
@@ -68,5 +90,10 @@ describe('ContactService', () => {
   it('maps missing enquiry to 404', async () => {
     db.admin.rpc.mockResolvedValue({ data: null, error: { code: 'P0002' } });
     await expect(service.update(admin, '22222222-2222-4222-8222-222222222222', { status: 'resolved' })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('returns 500 for unexpected status update failures', async () => {
+    db.admin.rpc.mockResolvedValue({ data: null, error: { code: '08006' } });
+    await expect(service.update(admin, '22222222-2222-4222-8222-222222222222', { status: 'resolved' })).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });
