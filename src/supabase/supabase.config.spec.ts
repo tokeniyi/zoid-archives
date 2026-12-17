@@ -1,4 +1,23 @@
-import { resolveSupabaseConnection } from './supabase.config';
+import {
+  getSupabaseEnvFilePath,
+  resolveSupabaseConnection,
+} from './supabase.config';
+
+describe('getSupabaseEnvFilePath', () => {
+  it('defaults to the local environment file', () => {
+    expect(getSupabaseEnvFilePath()).toBe('.env.local');
+  });
+
+  it('selects the Cloud environment file explicitly', () => {
+    expect(getSupabaseEnvFilePath('cloud')).toBe('.env.cloud');
+  });
+
+  it('rejects an unsupported target before loading an environment file', () => {
+    expect(() => getSupabaseEnvFilePath('staging')).toThrow(
+      'SUPABASE_TARGET must be either local or cloud',
+    );
+  });
+});
 
 describe('resolveSupabaseConnection', () => {
   const localEnvironment = {
