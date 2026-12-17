@@ -38,14 +38,11 @@ describe('ContactService', () => {
 
   it('returns 429 when the database rate limiter rejects the request', async () => {
     db.admin.rpc.mockResolvedValue({ data: { rateLimited: true }, error: null });
-    await expect(service.create({
+    const error = await service.create({
       name: 'Ada', email: 'ada@example.com', topic: 'Help', message: 'Please help me with this issue.',
-    }, '127.0.0.1')).rejects.toBeInstanceOf(HttpException);
-    try {
-      await service.create({ name: 'Ada', email: 'ada@example.com', topic: 'Help', message: 'Please help me with this issue.' }, '127.0.0.1');
-    } catch (error) {
-      expect((error as HttpException).getStatus()).toBe(429);
-    }
+    }, '127.0.0.1').catch((caught) => caught);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
   });
 
   it('lists enquiries through the privileged server client', async () => {
