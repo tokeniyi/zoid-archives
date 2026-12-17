@@ -58,7 +58,9 @@ Do not model Archive stories as Community posts or as a subtype of posts.
 | `content_reports` | `id`, nullable `reporter_id`, `target_type`, `target_id`, `reason`, `details`, `status`, `reviewed_by`, `reviewed_at`, `resolution_note`, timestamps | target type `post/archive_story`; status `open/reviewed/dismissed/actioned`; validate target existence in service/trigger. |
 | `admin_audit_logs` | `id`, `admin_id`, `action`, `target_type`, `target_id`, `reason`, `metadata jsonb`, `created_at` | Append-only record for moderation and event-management actions; no public read. |
 
-Authenticated members may select only the `id` of reports they submitted.\n\nModeration audit rows are append-only at the database level: browser roles have no access, and `service_role` has insert-only privileges; update/delete are additionally rejected by a trigger. This column-level grant plus an own-reporter RLS policy allows report creation to return the database-generated identifier without exposing report details or other members’ reports.
+Authenticated members may select only the `id` of reports they submitted. This column-level grant plus an own-reporter RLS policy allows report creation to return the database-generated identifier without exposing report details or other members’ reports.
+
+Moderation audit rows are append-only at the database level: browser roles have no access, and `service_role` has insert-only privileges; update/delete are additionally rejected by a trigger.
 
 Owner deletion should use a soft-delete/status transition by default (for example `deleted_at` plus status) so moderation and audit context is not casually destroyed. Admin removal must preserve report/audit history. Hard deletion is a separate privacy/legal operation.
 
