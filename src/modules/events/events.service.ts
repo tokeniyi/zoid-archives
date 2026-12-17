@@ -142,7 +142,9 @@ export class EventsService {
       p_event_ids: rows.map((row) => row.id),
     });
     if (error) throw new BadRequestException('Unable to retrieve event availability.');
-    const counts = new Map((data ?? []).map((row: any) => [row.event_id, Number(row.confirmed_count)]));
+    const counts = new Map<string, number>(
+      (data ?? []).map((row: any): [string, number] => [row.event_id, Number(row.confirmed_count)]),
+    );
     return rows.map((row) => {
       const confirmedRsvps = counts.get(row.id) ?? 0;
       return {
