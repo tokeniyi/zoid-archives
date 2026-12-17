@@ -13,11 +13,13 @@ import { ContactModule } from './modules/contact/contact.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 
+const supabaseTarget = process.env.SUPABASE_TARGET ?? 'local';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: `.env.${supabaseTarget}`,
       validate: validateEnvironment,
     }),
     SupabaseModule,
