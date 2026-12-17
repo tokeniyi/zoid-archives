@@ -26,6 +26,10 @@ describe('Phase 4 DTO validation', () => {
     expect((await validate(Object.assign(new CreateArchiveStoryDto(), withoutImage))).some(e => e.property === 'coverImagePath')).toBe(true);
   });
 
+  it('rejects general as a stored Archive category', async () => {
+    expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'general' }))).some(e => e.property === 'category')).toBe(true);
+  });
+
   it('rejects malformed category slugs', async () => {
     expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'Rugby Union' }))).some(e => e.property === 'category')).toBe(true);
   });
