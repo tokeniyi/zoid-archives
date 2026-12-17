@@ -139,7 +139,7 @@
     "buckets": {
       "images": {
         "public": false,
-        "file_size_limit": "50MiB",
+        "file_size_limit": "5MiB",
         "allowed_mime_types": ["image/png", "image/jpeg"],
         "objects_path": "./images"
       },
