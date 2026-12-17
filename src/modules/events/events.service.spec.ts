@@ -174,7 +174,10 @@ describe('EventsService', () => {
     const error = await service.register(member, eventId).catch((caught) => caught);
     expect(error).toBeInstanceOf(ConflictException);
     expect((error as ConflictException).getStatus()).toBe(409);
-    expect((error as ConflictException).getResponse()).toBe('REGISTRATION_NOT_REQUIRED');
+    expect((error as ConflictException).getResponse()).toMatchObject({
+      statusCode: 409,
+      message: 'REGISTRATION_NOT_REQUIRED',
+    });
   });
 
   it('maps full-capacity errors to a conflict rather than a generic server error', async () => {
