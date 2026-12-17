@@ -13,7 +13,7 @@ export class CreateArchiveStoryDto {
   @IsString() @MinLength(3) @Matches(/\S/) @MaxLength(160) title!: string;
   @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(120) location!: string;
   @IsInt() @Min(1800) @Max(2200) storyYear!: number;
-  @IsString() @Matches(CATEGORY_SLUG) @MaxLength(64) category!: string;
+  @IsString() @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(64) category!: string;
   @IsOptional() @IsString() @MaxLength(120) kit?: string;
   @IsOptional() @IsString() @MaxLength(500) pullQuote?: string;
   @IsString() @MinLength(20) @Matches(/\S/) @MaxLength(30000) content!: string;
@@ -23,7 +23,7 @@ export class UpdateArchiveStoryDto {
   @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(3) @Matches(/\S/) @MaxLength(160) title?: string;
   @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(120) location?: string;
   @ValidateIf((_o,v)=>v!==undefined) @IsInt() @Min(1800) @Max(2200) storyYear?: number;
-  @ValidateIf((_o,v)=>v!==undefined) @IsString() @Matches(CATEGORY_SLUG) @MaxLength(64) category?: string;
+  @ValidateIf((_o,v)=>v!==undefined) @IsString() @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(64) category?: string;
   @ValidateIf((_o,v)=>v!==undefined) @IsOptional() @IsString() @MaxLength(120) kit?: string | null;
   @ValidateIf((_o,v)=>v!==undefined) @IsOptional() @IsString() @MaxLength(500) pullQuote?: string | null;
   @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(20) @Matches(/\S/) @MaxLength(30000) content?: string;
