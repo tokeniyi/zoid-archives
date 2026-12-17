@@ -62,7 +62,7 @@ Public contact intake with validation and PostgreSQL-enforced rate limiting; adm
 Approved Contact rules:
 - Required `name` (2–100 characters), `email` (valid email, max 254), `topic` (2–120) and `message` (10–5,000).
 - Enquiry statuses: `open`, `in_progress`, `resolved`.
-- Maximum 5 submissions per connection IP address per rolling hour. PostgreSQL enforces this atomically across API instances; only a SHA-256 digest is retained for rate limiting.
+- Maximum 5 submissions per connection IP address per fixed one-hour window, anchored on the first submission. PostgreSQL enforces this atomically across API instances; only a SHA-256 digest is retained for rate limiting.
 
 Approved Upload rules:
 - Bucket `zoid-media`, public reads, 5 MiB maximum object size.
