@@ -31,6 +31,8 @@ alter table public.archive_stories add constraint archive_stories_cover_image_pa
     and cover_image_path ~ ('^archives/'||author_id::text||'/[^/][^[:cntrl:]]*$')
     and position('..' in cover_image_path)=0
     and position('/./' in '/'||cover_image_path||'/')=0
+    and position(chr(92) in cover_image_path)=0
+    and cover_image_path !~ '(^|/)[[:space:]]|[[:space:]](/|$)'
     and position('//' in cover_image_path)=0
     and right(cover_image_path,1)<>'/'
   ));
@@ -62,6 +64,8 @@ create policy "members submit own published Archive stories" on public.archive_s
     and cover_image_path ~ ('^archives/'||(select auth.uid())::text||'/[^/][^[:cntrl:]]*$')
     and position('..' in cover_image_path)=0
     and position('/./' in '/'||cover_image_path||'/')=0
+    and position(chr(92) in cover_image_path)=0
+    and cover_image_path !~ '(^|/)[[:space:]]|[[:space:]](/|$)'
     and position('//' in cover_image_path)=0
     and right(cover_image_path,1)<>'/'
   ))
@@ -76,6 +80,8 @@ create policy "authors update own published Archive stories" on public.archive_s
       and cover_image_path ~ ('^archives/'||(select auth.uid())::text||'/[^/][^[:cntrl:]]*$')
       and position('..' in cover_image_path)=0
     and position('/./' in '/'||cover_image_path||'/')=0
+    and position(chr(92) in cover_image_path)=0
+    and cover_image_path !~ '(^|/)[[:space:]]|[[:space:]](/|$)'
       and position('//' in cover_image_path)=0
       and right(cover_image_path,1)<>'/'
     )));
