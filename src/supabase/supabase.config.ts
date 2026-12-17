@@ -1,5 +1,13 @@
 export type SupabaseTarget = 'local' | 'cloud';
 
+export function getSupabaseEnvFilePath(target?: string): string {
+  const selectedTarget = target ?? 'local';
+  if (selectedTarget !== 'local' && selectedTarget !== 'cloud') {
+    throw new Error('SUPABASE_TARGET must be either local or cloud.');
+  }
+  return `.env.${selectedTarget}`;
+}
+
 export interface SupabaseConnectionConfig {
   target: SupabaseTarget;
   url: string;
