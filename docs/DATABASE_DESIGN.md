@@ -5,8 +5,8 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 ## Core rules
 
 1. Separate publishing domains: `posts` for everyday Community updates and `archive_stories` for long-form stories. No generic shared content table.
-2. Separate feeds, comments and interaction tables; share only the sport-category vocabulary.
-3. Both domains reference a shared, data-driven `sport_categories` table. `general` is an unfiltered feed query, not a stored category. Categories can be enabled independently for Community and Archives.
+2. Separate feeds, comments and interaction tables; use the same fixed four-value sport-category contract.
+3. Both domains store only `football`, `basketball`, `baseball` or `track`. `general` is an unfiltered feed query, not a stored category; there is no dynamic category catalogue.
 4. Public reads need no authentication. Mutations require an authenticated member/admin plus role/ownership authorization.
 5. Archive submissions publish immediately. Authors can edit/delete their own published posts and stories. Admin can review reports and remove content.
 6. Exactly one admin is provisioned through trusted operations. Visitor is not a database role.
@@ -14,11 +14,9 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 
 ## Tables
 
-### Shared sport categories
+### Sport category contract
 
-| Table | Key columns | Constraints |
-|---|---|---|
-| `sport_categories` | `slug`, `name`, `community_enabled`, `archives_enabled`, `is_active`, `sort_order`, timestamps | Shared lookup table. Public reads expose active categories; a category may be enabled for either or both feeds. Add categories by inserting a row, not by changing DTOs or constraints. |
+No category lookup table is used. Both content domains enforce the fixed stored values `football`, `basketball`, `baseball` and `track` with DTO validation and database CHECK constraints. `general` is query-only. Frontend presentation groups map `ZOID SPORTS` to `football`/`baseball`, `ZOID TRACK` to `track`, and `ZOID COURT` to `basketball`; these labels are never persisted.
 
 ### Identity and roles
 
@@ -32,7 +30,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category FK to `sport_categories.slug`; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
+| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category CHECK constraint limited to `football`, `basketball`, `baseball`, `track`; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
 | `post_comments` | `id`, `post_id`, `author_id`, `content`, `status`, timestamps | FKs to posts/profiles. |
 | `post_likes` | `post_id`, `user_id`, `created_at` | Composite PK. |
 | `post_reposts` | `post_id`, `user_id`, `created_at` | Composite PK. |
@@ -43,7 +41,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category FK to `sport_categories.slug`; `cover_image_path` is required and must be under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category FK to `sport_categories.slug`; `cover_image_path` is nullable; when present it must identify a non-empty object under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
 | `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
@@ -82,7 +80,7 @@ When `registration_required` is false, attendance does not require an RSVP. Do n
 - `GET /posts?category=<category-slug>`: posts for an active Community category only.
 - `GET /archives?category=general`: all visible Archive stories across sport categories.
 - `GET /archives?category=<category-slug>`: stories for an active Archives category only.
-- Category slugs are resolved through `sport_categories`; enablement flags determine which feed may use each category.
+- Stored category slugs are restricted to `football`, `basketball`, `baseball` and `track`; `general` is query-only.
 - Never merge records across the two feeds. `general` is query-only and rejected in create/update payloads.
 
 ## Indexes

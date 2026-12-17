@@ -18,7 +18,7 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 - Cursor pagination `?limit=20&cursor=<opaque_cursor>`; default 20, maximum 50.
 - Status codes: 400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict/capacity, 429 rate limited.
 - Interaction writes are idempotent.
-- Feed category values are data-driven. `general` is query-only; stored content must reference an active category enabled for that section. Retrieve available values from `GET /categories`.
+- Stored Community and Archive category values are fixed to `football`, `basketball`, `baseball` and `track`. `general` is query-only and is never stored.
 
 ## Health and auth
 
@@ -48,11 +48,7 @@ Never expose email/phone in public profiles. Role and verification are not user-
 
 ## Sport categories
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/categories` | Public | List active sport categories and the sections in which each is enabled. Optional `section=community` or `section=archives` filters the result. |
-
-Category slugs are stored in `sport_categories`, shared by the two independent content domains. To add a sport, insert a category row and enable it for Community, Archives or both; no DTO or application-code change is required. `general` is never inserted as a category.
+Both Community and Archives accept only these stored category slugs: `football`, `basketball`, `baseball` and `track`. `general` is a query-only feed filter. Frontend labels are presentation groups, not API values: `ZOID SPORTS` maps to `football` and `baseball`, `ZOID TRACK` maps to `track`, and `ZOID COURT` maps to `basketball`. Requests and persisted records must use the canonical backend slug.
 
 ## Community — everyday posts
 
@@ -100,7 +96,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and a required `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths are mandatory and must be within `archives/<user-id>/...`; a story without a cover image is rejected. `category=general` returns all Archive sport categories and never Community posts. The current Phase 4 implementation validates the path and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. The client must upload the image before submitting the story until Storage upload validation is implemented. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths are mandatory and must be within `archives/<user-id>/...`; a story without a cover image is rejected. `category=general` returns all Archive sport categories and never Community posts. The current Phase 4 implementation validates the path and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. The client must upload the image before submitting the story until Storage upload validation is implemented. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Reports and moderation
 

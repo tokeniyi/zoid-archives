@@ -5,7 +5,7 @@ Scope: ZOID Community, Archives, Events, Connect and Auth. Storefront/commerce i
 ## Approved product decisions
 
 - Community and Archives are distinct domains with separate tables, controllers, feeds, comments and interaction records.
-- Community and Archives use separate content tables and APIs but share a data-driven `sport_categories` lookup. Each category can be enabled independently per section. `general` is an unfiltered feed view inside each section, not a stored category.
+- Community and Archives use separate content tables and APIs and share the fixed stored category values `football`, `basketball`, `baseball` and `track`. `general` is an unfiltered feed view inside each section, not a stored category.
 - Visitors can publicly browse published Community posts, Archive stories and Events.
 - Members can publish Community posts and Archive stories, edit/delete their own published posts/stories, comment, like, repost, bookmark, follow and RSVP to events that require registration.
 - Archive submissions publish immediately; no pre-publication moderation queue.
@@ -45,7 +45,7 @@ Verify General returns every visible Community category and no Archive stories; 
 
 ## Phase 4 — Archives and moderation
 
-Implement `archive_stories` with a required cover image, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail. Category values come from the shared lookup table rather than hardcoded DTO lists.
+Implement `archive_stories` with an optional cover image (validate member ownership whenever supplied), `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail. Category values are restricted by DTO validation and database constraints to `football`, `basketball`, `baseball` and `track`.
 
 Verify visitor reads but cannot submit/interact; member story appears publicly immediately; General returns all Archive sport categories only; sport filters work; authors cannot edit/delete others' stories; admin can review reports and remove/restore according to policy.
 

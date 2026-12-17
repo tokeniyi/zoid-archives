@@ -67,8 +67,8 @@ Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
 - `npm test` / `npm run test:watch` / `npm run test:cov`
 
 ## Design principles
-- Community and Archives have independent APIs and content tables; both use the shared, database-driven sport-category catalogue.
-- Archive stories require a member-owned cover image path.
+- Community and Archives have independent APIs and content tables; both use the same four fixed sport categories: `football`, `basketball`, `baseball` and `track`.
+- Archive cover images are optional; when supplied, the path must identify an object in the submitting member's `archives/<user-id>/` namespace.
 - NestJS owns HTTP routing, validation, orchestration and business rules.
 - Supabase Auth owns identity and credentials.
 - Supabase PostgreSQL owns persistent application data.
