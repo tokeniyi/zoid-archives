@@ -37,7 +37,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `featured`, timestamps | Author FK; category check in four sport values; status defaults to `published`; immediate publication. Author may edit/delete own story; admin may moderate. |
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category check in four sport values; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
 | `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
