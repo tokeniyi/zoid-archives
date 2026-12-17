@@ -1,6 +1,6 @@
-# Proposed REST API contract
+# REST API contract
 
-Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. This is the documented contract, not yet implemented.
+Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. This document defines the API contract and implementation requirements.
 
 ## Access and authentication
 
