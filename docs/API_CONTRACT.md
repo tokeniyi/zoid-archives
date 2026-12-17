@@ -123,11 +123,31 @@ Content type is `post` or `archive_story`. Normal moderation does not hard-delet
 | DELETE | `/events/:eventId/rsvp` | Member | Cancel own RSVP. |
 | GET | `/events/:eventId/rsvp/me` | Member | Own RSVP. |
 
+Event create/update fields:
+
+| API field | Type | Rules |
+|---|---|---|
+| `title` | string | 3–160 characters |
+| `description` | string | 1–5,000 characters |
+| `startsAt`, `endsAt` | ISO-8601 timestamp | End must be later than start |
+| `timezone` | IANA timezone string | Required, maximum 64 characters |
+| `location` | string | Required, maximum 240 characters |
+| `division` | `ZOID TRACK`, `ZOID SPORTS`, `ZOID COURT` | Required presentation grouping |
+| `registrationRequired` | boolean | Defaults to `true` |
+| `capacity` | integer or null | Non-negative; null means unlimited |
+| `registrationClosesAt` | ISO-8601 timestamp or null | Optional; for registration-required events, cannot be later than event start |
+| `imagePath` | string or null | Optional Storage object path; upload workflow is Phase 6 |
+| `status` | `draft`, `published`, `cancelled` | Create accepts draft/published (default draft); PATCH supports all three |
+
+Public event records expose the fields above plus `confirmedRsvps` and `spotsRemaining`. These counts contain no member identity data. A null `spotsRemaining` means no RSVP capacity applies (unlimited or registration not required). The `createdBy` identity is not exposed.
+
+Admin event changes are performed by a privileged database function that verifies the supplied admin identity against the trusted profile role and writes the audit row in the same transaction. Event deletion is a cancellation status transition; it does not hard-delete the event or its RSVP history. PATCH can set status to `draft` to unpublish an event.
+
 Every event exposes `registrationRequired` in its public representation. Admins choose this per event when creating or updating it. Existing events and newly created events default to `true` to preserve the current RSVP-required behaviour.
 
-When `registrationRequired: true`, members must RSVP to register. Capacity counts confirmed RSVPs; registration closes at capacity or at the optional `registrationClosesAt` deadline. Registration must be atomic and return 409 if full, cancelled, unpublished or past the registration deadline. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+When `registrationRequired: true`, members must RSVP to register. Capacity counts confirmed RSVPs; registration closes at capacity or at the optional `registrationClosesAt` deadline. Registration must be atomic and return 409 if full, cancelled, unpublished or closed. If no explicit deadline is set, registration closes when the event starts. Duplicate registration requests are idempotent and return the existing confirmed RSVP. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
 
-When `registrationRequired: false`, members may attend without registering. The event remains publicly readable, but RSVP registration and cancellation are not available for it; RSVP write attempts return `409 REGISTRATION_NOT_REQUIRED`. RSVP capacity and registration-deadline checks do not apply to these events. The event response still includes `registrationRequired: false` so clients can hide RSVP controls and explain that registration is not needed.
+Changing capacity to a value below the current confirmed RSVP count is rejected while registration is required. Switching registration back on also validates the retained confirmed RSVP count against capacity. When `registrationRequired: false`, members may attend without registering. The event remains publicly readable, but RSVP registration and cancellation are not available for it; RSVP write attempts return `409 REGISTRATION_NOT_REQUIRED`. RSVP capacity and registration-deadline checks do not apply to these events. The event response still includes `registrationRequired: false` so clients can hide RSVP controls and explain that registration is not needed.
 
 ## Contact and uploads
 
