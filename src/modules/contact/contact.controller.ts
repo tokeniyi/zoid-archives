@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { Request } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -13,7 +12,7 @@ export class ContactController {
   constructor(private readonly contact: ContactService) {}
 
   @Post('contact/messages')
-  create(@Body() dto: CreateContactMessageDto, @Req() request: Request) {
+  create(@Body() dto: CreateContactMessageDto, @Req() request: { socket: { remoteAddress?: string } }) {
     // Use the connection peer address; do not trust caller-controlled X-Forwarded-For.
     return this.contact.create(dto, request.socket.remoteAddress ?? 'unknown');
   }
