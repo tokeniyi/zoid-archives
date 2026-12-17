@@ -70,7 +70,7 @@ export class ArchivesService {
     if(!path.startsWith(prefix))throw new ForbiddenException('Archive cover images must belong to the authenticated member.');
     const objectPath=path.slice(prefix.length);
     const segments=objectPath.split('/');
-    const invalid=path!==path.trim()||path.length>500||/[\\\\\u0000-\u001f]/.test(path)||!objectPath||segments.some(segment=>!segment||segment==='.'||segment==='..'||segment!==segment.trim());
+    const invalid=path!==path.trim()||path.length>500||/[\\\\\u0000-\u001f]/.test(path)||!objectPath||objectPath.includes('..')||segments.some(segment=>!segment||segment==='.'||segment==='..'||segment!==segment.trim());
     if(invalid)throw new BadRequestException('Archive cover image path must identify a valid object, not a folder or directory traversal path.');
   }
   private async authors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive authors.');
