@@ -3,10 +3,11 @@ import { SupabaseClientFactory } from './supabase-client.factory';
 import { SupabaseService } from './supabase.service';
 
 describe('SupabaseService', () => {
-  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+  let fetchSpy: jest.SpiedFunction<typeof fetch> | undefined;
 
   afterEach(() => {
     fetchSpy?.mockRestore();
+    fetchSpy = undefined;
   });
 
   it('checks Auth and Data API endpoints on the selected cloud project', async () => {
@@ -29,6 +30,7 @@ describe('SupabaseService', () => {
     await service.checkSupabaseApi();
     await service.checkDatabase();
 
+    if (!fetchSpy) throw new Error('The fetch spy was not initialized.');
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     const authCall = fetchSpy.mock.calls[0];
     const databaseCall = fetchSpy.mock.calls[1];
