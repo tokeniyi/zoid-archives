@@ -59,6 +59,12 @@ describe('ContactService', () => {
     expect(db.admin.rpc).toHaveBeenCalledWith('update_contact_message_status', expect.objectContaining({ p_admin_id: admin.id, p_status: 'resolved' }));
   });
 
+  it('maps a database permission denial to 403', async () => {
+    db.admin.rpc.mockResolvedValue({ data: null, error: { code: '42501' } });
+    const error = await service.update(admin, '22222222-2222-4222-8222-222222222222', { status: 'resolved' }).catch((caught) => caught);
+    expect(error.getStatus()).toBe(403);
+  });
+
   it('maps missing enquiry to 404', async () => {
     db.admin.rpc.mockResolvedValue({ data: null, error: { code: 'P0002' } });
     await expect(service.update(admin, '22222222-2222-4222-8222-222222222222', { status: 'resolved' })).rejects.toBeInstanceOf(NotFoundException);
