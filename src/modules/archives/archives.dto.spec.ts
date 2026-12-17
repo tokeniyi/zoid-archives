@@ -3,25 +3,45 @@ import { validate } from 'class-validator';
 import { CreateArchiveStoryDto, UpdateArchiveStoryDto } from './archives.dto';
 import { CreateReportDto, ReviewReportDto } from '../reports/reports.dto';
 
-describe('Phase 4 DTO validation',()=>{
- it('accepts a valid Archive submission',async()=>{
-  const dto=Object.assign(new CreateArchiveStoryDto(),{title:'Athlete story',location:'Lagos',storyYear:2020,category:'football',content:'A sufficiently detailed athlete story.'});
-  expect(await validate(dto)).toHaveLength(0);
- });
- it('rejects general as a stored Archive category',async()=>{
-  const dto=Object.assign(new CreateArchiveStoryDto(),{title:'Athlete story',location:'Lagos',storyYear:2020,category:'general',content:'A sufficiently detailed athlete story.'});
-  expect((await validate(dto)).some(e=>e.property==='category')).toBe(true);
- });
- it('rejects fields that could spoof author or moderation state',async()=>{
-  const dto=Object.assign(new UpdateArchiveStoryDto(),{authorId:'22222222-2222-4222-8222-222222222222',status:'removed'});
-  expect((await validate(dto,{whitelist:true,forbidNonWhitelisted:true})).length).toBeGreaterThan(0);
- });
- it('rejects unsupported report target types',async()=>{
-  const dto=Object.assign(new CreateReportDto(),{targetType:'event',targetId:'22222222-2222-4222-8222-222222222222',reason:'Spam'});
-  expect((await validate(dto)).some(e=>e.property==='targetType')).toBe(true);
- });
- it('rejects unsupported report review statuses',async()=>{
-  const dto=Object.assign(new ReviewReportDto(),{status:'deleted'});
-  expect((await validate(dto)).some(e=>e.property==='status')).toBe(true);
- });
+describe('Phase 4 DTO validation', () => {
+  const validStory = {
+    title: 'Athlete story',
+    location: 'Lagos',
+    storyYear: 2020,
+    category: 'football',
+    content: 'A sufficiently detailed athlete story.',
+    coverImagePath: 'archives/11111111-1111-4111-8111-111111111111/cover.webp',
+  };
+
+  it('accepts a valid Archive submission with its required image', async () => {
+    expect(await validate(Object.assign(new CreateArchiveStoryDto(), validStory))).toHaveLength(0);
+  });
+
+  it('accepts a new syntactically valid sport slug without a code change', async () => {
+    expect(await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'rugby' }))).toHaveLength(0);
+  });
+
+  it('rejects a missing Archive cover image', async () => {
+    const { coverImagePath: _coverImagePath, ...withoutImage } = validStory;
+    expect((await validate(Object.assign(new CreateArchiveStoryDto(), withoutImage))).some(e => e.property === 'coverImagePath')).toBe(true);
+  });
+
+  it('rejects malformed category slugs', async () => {
+    expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'Rugby Union' }))).some(e => e.property === 'category')).toBe(true);
+  });
+
+  it('rejects fields that could spoof author or moderation state', async () => {
+    const dto = Object.assign(new UpdateArchiveStoryDto(), { authorId: '22222222-2222-4222-8222-222222222222', status: 'removed' });
+    expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).length).toBeGreaterThan(0);
+  });
+
+  it('rejects unsupported report target types', async () => {
+    const dto = Object.assign(new CreateReportDto(), { targetType: 'event', targetId: '22222222-2222-4222-8222-222222222222', reason: 'Spam' });
+    expect((await validate(dto)).some(e => e.property === 'targetType')).toBe(true);
+  });
+
+  it('rejects unsupported report review statuses', async () => {
+    const dto = Object.assign(new ReviewReportDto(), { status: 'deleted' });
+    expect((await validate(dto)).some(e => e.property === 'status')).toBe(true);
+  });
 });
