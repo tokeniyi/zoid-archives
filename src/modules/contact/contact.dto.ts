@@ -5,7 +5,7 @@ export const CONTACT_STATUSES = ['open', 'in_progress', 'resolved'] as const;
 
 export class CreateContactMessageDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @MinLength(2) @Matches(/\\S/) @MaxLength(100)
+  @IsString() @MinLength(2) @Matches(/\S/) @MaxLength(100)
   name!: string;
 
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
@@ -13,11 +13,11 @@ export class CreateContactMessageDto {
   email!: string;
 
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @MinLength(2) @Matches(/\\S/) @MaxLength(120)
+  @IsString() @MinLength(2) @Matches(/\S/) @MaxLength(120)
   topic!: string;
 
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @MinLength(10) @Matches(/\\S/) @MaxLength(5000)
+  @IsString() @MinLength(10) @Matches(/\S/) @MaxLength(5000)
   message!: string;
 }
 
