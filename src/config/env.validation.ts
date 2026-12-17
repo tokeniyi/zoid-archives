@@ -86,7 +86,7 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     SUPABASE_TARGET: supabaseTarget,
-    SUPABASE_URL: typeof config.SUPABASE_URL === 'string' ? config.SUPABASE_URL.trim().replace(/\\/+$/, '') : config.SUPABASE_URL,
+    SUPABASE_URL: typeof config.SUPABASE_URL === 'string' ? config.SUPABASE_URL.trim().replace(/\/+$/, '') : config.SUPABASE_URL,
     NODE_ENV: nodeEnv,
     PORT: Number(port),
     API_PREFIX: apiPrefix,
