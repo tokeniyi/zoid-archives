@@ -5,7 +5,7 @@ export class UpdatePostDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @MinLength(1)
-  @Matches(/\\S/)
+  @Matches(/\S/)
   @MaxLength(5000)
   content?: string;
 
