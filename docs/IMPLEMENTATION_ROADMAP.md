@@ -45,9 +45,9 @@ Verify General returns every visible Community category and no Archive stories; 
 
 ## Phase 4 — Archives and moderation
 
-Implement `archive_stories` with a required cover image, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail. Category values come from the shared lookup table rather than hardcoded DTO lists.
+Implement `archive_stories` with an optional cover image, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail. Category values come from the shared lookup table rather than hardcoded DTO lists.
 
-Verify visitor reads but cannot submit/interact; member story appears publicly immediately; General returns all Archive sport categories only; sport filters work; authors cannot edit/delete others' stories; admin can review reports and remove/restore according to policy.
+Verify visitor reads but cannot submit/interact; members can submit stories with or without a cover image; supplied image paths are member-scoped and non-empty; General returns all Archive sport categories only; sport filters work; authors cannot edit/delete others' stories; admin can review reports and remove/restore according to policy.
 
 ## Phase 5 — Events and RSVP capacity
 
