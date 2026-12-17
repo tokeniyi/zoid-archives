@@ -9,32 +9,32 @@ export class ListArchivesQueryDto {
   @IsOptional() @IsString() @MaxLength(256) cursor?: string;
 }
 export class CreateArchiveStoryDto {
-  @IsString() @MinLength(3) @Matches(/\\S/) @MaxLength(160) title!: string;
-  @IsString() @MinLength(1) @Matches(/\\S/) @MaxLength(120) location!: string;
+  @IsString() @MinLength(3) @Matches(/\S/) @MaxLength(160) title!: string;
+  @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(120) location!: string;
   @IsInt() @Min(1800) @Max(2200) storyYear!: number;
   @IsString() @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(64) category!: string;
   @IsOptional() @IsString() @MaxLength(120) kit?: string;
   @IsOptional() @IsString() @MaxLength(500) pullQuote?: string;
-  @IsString() @MinLength(20) @Matches(/\\S/) @MaxLength(30000) content!: string;
-  @IsOptional() @IsString() @MinLength(1) @Matches(/\\S/) @MaxLength(500) coverImagePath?: string;
+  @IsString() @MinLength(20) @Matches(/\S/) @MaxLength(30000) content!: string;
+  @IsOptional() @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(500) coverImagePath?: string;
 }
 export class UpdateArchiveStoryDto {
-  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(3) @Matches(/\\S/) @MaxLength(160) title?: string;
-  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(1) @Matches(/\\S/) @MaxLength(120) location?: string;
+  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(3) @Matches(/\S/) @MaxLength(160) title?: string;
+  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(120) location?: string;
   @ValidateIf((_o,v)=>v!==undefined) @IsInt() @Min(1800) @Max(2200) storyYear?: number;
   @ValidateIf((_o,v)=>v!==undefined) @IsString() @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/) @MaxLength(64) category?: string;
   @ValidateIf((_o,v)=>v!==undefined) @IsOptional() @IsString() @MaxLength(120) kit?: string | null;
   @ValidateIf((_o,v)=>v!==undefined) @IsOptional() @IsString() @MaxLength(500) pullQuote?: string | null;
-  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(20) @Matches(/\\S/) @MaxLength(30000) content?: string;
-  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(1) @Matches(/\\S/) @MaxLength(500) coverImagePath?: string;
+  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(20) @Matches(/\S/) @MaxLength(30000) content?: string;
+  @ValidateIf((_o,v)=>v!==undefined) @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(500) coverImagePath?: string;
 }
 export class CreateArchiveCommentDto {
-  @IsString() @MinLength(1) @Matches(/\\S/) @MaxLength(2000) content!: string;
+  @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(2000) content!: string;
 }
 export class CreateReportDto {
   @IsIn(['post','archive_story']) targetType!: 'post' | 'archive_story';
   @IsUUID() targetId!: string;
-  @IsString() @Matches(/\\S/) @MaxLength(64) reason!: string;
+  @IsString() @Matches(/\S/) @MaxLength(64) reason!: string;
   @IsOptional() @IsString() @MaxLength(2000) details?: string;
 }
 export class ReviewReportDto {
@@ -42,5 +42,5 @@ export class ReviewReportDto {
   @IsOptional() @IsString() @MaxLength(1000) resolutionNote?: string;
 }
 export class ModerateContentDto {
-  @IsString() @MinLength(3) @Matches(/\\S/) @MaxLength(500) reason!: string;
+  @IsString() @MinLength(3) @Matches(/\S/) @MaxLength(500) reason!: string;
 }
