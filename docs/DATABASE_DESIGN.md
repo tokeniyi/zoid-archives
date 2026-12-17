@@ -41,7 +41,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category FK to `sport_categories.slug`; `cover_image_path` is nullable; when present it must identify a non-empty object under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category CHECK limited to `football`, `basketball`, `baseball` and `track`; `cover_image_path` is nullable; when present it must identify a non-empty object under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
 | `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
@@ -77,9 +77,9 @@ When `registration_required` is false, attendance does not require an RSVP. Do n
 ## Feed and category semantics
 
 - `GET /posts?category=general`: all visible Community posts across sport categories.
-- `GET /posts?category=<category-slug>`: posts for an active Community category only.
+- `GET /posts?category=<category-slug>`: posts for one of the four fixed Community categories.
 - `GET /archives?category=general`: all visible Archive stories across sport categories.
-- `GET /archives?category=<category-slug>`: stories for an active Archives category only.
+- `GET /archives?category=<category-slug>`: stories for one of the four fixed Archive categories.
 - Stored category slugs are restricted to `football`, `basketball`, `baseball` and `track`; `general` is query-only.
 - Never merge records across the two feeds. `general` is query-only and rejected in create/update payloads.
 
