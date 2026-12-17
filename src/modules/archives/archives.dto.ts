@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 
-const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export class ListArchivesQueryDto {
   @IsOptional() @IsString() @Matches(/^(general|[a-z0-9]+(?:-[a-z0-9]+)*)$/) category?: string;
   @IsOptional() @IsString() @MaxLength(100) q?: string;
