@@ -68,3 +68,5 @@ before update or delete on public.admin_audit_logs
 for each row execute function public.prevent_admin_audit_log_mutation();
 
 revoke all on function public.prevent_admin_audit_log_mutation() from public, anon, authenticated;
+revoke all on public.admin_audit_logs from service_role, anon, authenticated;
+grant insert on public.admin_audit_logs to service_role;
