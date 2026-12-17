@@ -39,6 +39,29 @@ alter table public.archive_stories
   foreign key (category) references public.sport_categories(slug)
   on update cascade on delete restrict;
 
+-- Public feed reads also respect category enablement for their own domain.
+drop policy "public can read published Community posts" on public.posts;
+create policy "public can read published Community posts" on public.posts
+  for select to anon, authenticated using (
+    status = 'published' and deleted_at is null
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.community_enabled)
+  );
+
+drop policy "public read published Archive stories" on public.archive_stories;
+create policy "public read published Archive stories" on public.archive_stories
+  for select to anon, authenticated using (
+    status = 'published' and deleted_at is null
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.archives_enabled)
+  );
+
+-- Authors may inspect their own removed/deleted story, allowing the soft-delete
+-- response to be confirmed without granting public visibility.
+create policy "authors can read their own Archive stories"
+  on public.archive_stories for select to authenticated
+  using ((select auth.uid()) = author_id);
+
 -- A category must be active and enabled for its own domain before members can
 -- create or reclassify content in that domain.
 drop policy "members can create their own Community posts" on public.posts;
