@@ -43,7 +43,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category FK to `sport_categories.slug`; `cover_image_path` is required and must be under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category FK to `sport_categories.slug`; `cover_image_path` is nullable; when supplied, it must identify a non-empty object path under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
 | `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
@@ -100,7 +100,7 @@ When `registration_required` is false, attendance does not require an RSVP. Do n
 
 Enable RLS on all application tables.
 - Public select only published/non-removed posts, stories, events and safe profile fields.
-- Post/story insert requires authenticated profile and author ID = `auth.uid()`; server sets published status.
+- Post/story insert requires authenticated profile and author ID = `auth.uid()`; server sets published status. Archive cover image paths may be NULL; when present, RLS requires the caller's namespace and a non-empty object suffix.
 - Post/story update/delete allowed to owner only for their own records, with field restrictions; admin moderation is separately authorized. Use soft deletion and preserve audit metadata.
 - Comments publicly readable only under public parent content; authenticated author-only inserts.
 - Interaction writes are scoped to `auth.uid()`; follows require follower = `auth.uid()`.
