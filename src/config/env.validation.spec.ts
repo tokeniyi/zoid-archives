@@ -1,7 +1,6 @@
 import { validateEnvironment } from './env.validation';
 
 const validEnvironment = {
-  SUPABASE_TARGET: 'local',
   SUPABASE_URL: 'http://127.0.0.1:54321',
   SUPABASE_ANON_KEY: 'anon-key',
   SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
@@ -15,44 +14,11 @@ describe('validateEnvironment', () => {
         CORS_ORIGIN: 'http://localhost:5173, https://example.com',
       }),
     ).toMatchObject({
-      SUPABASE_TARGET: 'local',
       NODE_ENV: 'development',
       PORT: 3000,
       API_PREFIX: 'api/v1',
       CORS_ORIGIN: 'http://localhost:5173,https://example.com',
     });
-  });
-
-  it('defaults the Supabase target to local when it is omitted', () => {
-    const { SUPABASE_TARGET: _target, ...withoutTarget } = validEnvironment;
-    expect(validateEnvironment(withoutTarget).SUPABASE_TARGET).toBe('local');
-  });
-
-  it('accepts a cloud target only with an HTTPS project URL', () => {
-    expect(
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'cloud',
-        SUPABASE_URL: 'https://project-ref.supabase.co',
-      }).SUPABASE_TARGET,
-    ).toBe('cloud');
-
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'cloud',
-        SUPABASE_URL: 'http://project-ref.supabase.co',
-      }),
-    ).toThrow('Cloud Supabase connections must use HTTPS');
-  });
-
-  it('rejects unsupported Supabase targets', () => {
-    expect(() =>
-      validateEnvironment({
-        ...validEnvironment,
-        SUPABASE_TARGET: 'staging',
-      }),
-    ).toThrow('SUPABASE_TARGET must be either local or cloud');
   });
 
   it('rejects missing Supabase configuration', () => {
