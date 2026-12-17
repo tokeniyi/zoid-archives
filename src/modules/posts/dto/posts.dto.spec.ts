@@ -20,6 +20,16 @@ describe('Community DTO validation', () => {
     expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).some((error) => error.property === 'role')).toBe(true);
   });
 
+  it.each(['content', 'category', 'hashtags', 'imagePath'])('rejects null for optional update field %s', async (field) => {
+    const dto = Object.assign(new UpdatePostDto(), { [field]: null });
+    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    expect(errors.some((error) => error.property === field)).toBe(true);
+  });
+
+  it('accepts an update with no optional fields supplied at DTO-validation time', async () => {
+    expect(await validate(new UpdatePostDto(), { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
+  });
+
   it('rejects an empty comment', async () => {
     const dto = Object.assign(new CreatePostCommentDto(), { content: '' });
     expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).some((error) => error.property === 'content')).toBe(true);
