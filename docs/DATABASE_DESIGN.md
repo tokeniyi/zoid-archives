@@ -14,7 +14,13 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 
 ## Tables
 
-### Shared sport categories\n\n| Table | Key columns | Constraints |\n|---|---|---|\n| `sport_categories` | `slug`, `name`, `community_enabled`, `archives_enabled`, `is_active`, `sort_order`, timestamps | Shared lookup table. Public reads expose active categories; a category may be enabled for either or both feeds. Add categories by inserting a row, not by changing DTOs or constraints. |\n\n### Identity and roles
+### Shared sport categories
+
+| Table | Key columns | Constraints |
+|---|---|---|
+| `sport_categories` | `slug`, `name`, `community_enabled`, `archives_enabled`, `is_active`, `sort_order`, timestamps | Shared lookup table. Public reads expose active categories; a category may be enabled for either or both feeds. Add categories by inserting a row, not by changing DTOs or constraints. |
+
+### Identity and roles
 
 | Table | Key columns | Constraints |
 |---|---|---|
