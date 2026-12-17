@@ -56,6 +56,7 @@ grant select,insert,delete on public.archive_likes,public.archive_bookmarks to a
 grant select,insert,update on public.archive_reads to authenticated;
 grant insert(reporter_id,target_type,target_id,reason,details) on public.content_reports to authenticated;
 grant all on public.archive_stories,public.archive_comments,public.archive_likes,public.archive_bookmarks,public.archive_reads,public.content_reports,public.admin_audit_logs to service_role;
+grant update on public.posts to service_role;
 grant select on public.profiles to service_role;
 create policy "public read published Archive stories" on public.archive_stories for select to anon,authenticated using(status='published' and deleted_at is null);
 create policy "members submit own published Archive stories" on public.archive_stories for insert to authenticated with check((select auth.uid())=author_id and status='published' and deleted_at is null and (cover_image_path is null or cover_image_path like('archives/'||(select auth.uid())::text||'/%')));
@@ -80,10 +81,10 @@ declare affected integer; next_status text;
 begin
  if not exists(select 1 from public.profiles where id=p_admin_id and role='admin') then raise insufficient_privilege; end if;
  if p_action not in('remove','restore') or p_target_type not in('post','archive_story') then raise invalid_parameter_value; end if;
- next_status:=case when p_action='remove' then 'removed' else 'published' end;
+ next_status:=case when p_action='remove' then case when p_target_type='post' then 'deleted' else 'removed' end else 'published' end;
  if p_target_type='post' then
   update public.posts set status=next_status,deleted_at=case when p_action='remove' then now() else null end,updated_at=now()
-   where id=p_target_id and (p_action<>'restore' or status='removed');
+   where id=p_target_id and (p_action<>'restore' or status='deleted');
  else
   update public.archive_stories set status=next_status,deleted_at=case when p_action='remove' then now() else null end,updated_at=now()
    where id=p_target_id and (p_action<>'restore' or status='removed');
