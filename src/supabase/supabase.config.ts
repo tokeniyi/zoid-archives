@@ -11,7 +11,7 @@ export function resolveSupabaseConnection(
   environment: Record<string, unknown>,
 ): SupabaseConnectionConfig {
   const target = environment.SUPABASE_TARGET ?? 'local';
-  const url = environment.SUPABASE_URL;
+  const configuredUrl = environment.SUPABASE_URL;
   const anonKey = environment.SUPABASE_ANON_KEY;
   const serviceRoleKey = environment.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -20,8 +20,8 @@ export function resolveSupabaseConnection(
   }
 
   if (
-    typeof url !== 'string' ||
-    !url.trim() ||
+    typeof configuredUrl !== 'string' ||
+    !configuredUrl.trim() ||
     typeof anonKey !== 'string' ||
     !anonKey.trim() ||
     typeof serviceRoleKey !== 'string' ||
@@ -32,6 +32,7 @@ export function resolveSupabaseConnection(
     );
   }
 
+  const url = configuredUrl.trim();
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
