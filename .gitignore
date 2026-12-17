@@ -28,7 +28,7 @@ coverage
 # Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
 .grunt
 
-# Bower dependency directory (https://bower.io/#getting-started)
+# Bower dependency directory (https://bower.io/)
 bower_components
 
 # node-waf configuration
@@ -50,7 +50,22 @@ web_modules/
 # Optional npm cache directory
 .npm
 
-# dotenv files and secrets
+# Optional eslint cache
+.eslintcache
+
+# Optional stylelint cache
+.stylelintcache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variable files
 .env
 .env.*
 !.env.example
@@ -64,7 +79,7 @@ web_modules/
 .next
 out
 
-# Nuxt.js build output
+# Nuxt.js build / generate output
 .nuxt
 dist
 .output
@@ -75,7 +90,7 @@ dist
 # Gatsby files
 .cache/
 # Comment in the public line in if your project uses Gatsby and not Next.js
-# https://nextjs.org/blog/2019/12/10/nextjs-9-1
+# https://nextjs.org/blog/next-9-1#public-directory-support
 # public
 
 # vuepress build output
@@ -87,11 +102,13 @@ dist
 # Sveltekit cache directory
 .svelte-kit/
 
-# Vitepress generated files
+# vitepress build output
 **/.vitepress/dist
+
+# vitepress cache directory
 **/.vitepress/cache
 
-# Docusaurus generated files
+# Docusaurus cache and generated files
 .docusaurus
 
 # Serverless directories
@@ -109,7 +126,7 @@ dist
 # TernJS port file
 .tern-port
 
-# VS Code test output
+# Stores Visual Studio Code versions used for testing Visual Studio Code extensions
 .vscode-test
 
 # pnpm
@@ -124,7 +141,7 @@ dist
 !.yarn/sdks
 !.yarn/versions
 
-# Vite generated files
+# Vite files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
@@ -132,10 +149,10 @@ vite.config.ts.timestamp-*
 # Astro generated types
 .astro/
 
-# Turbo Repo generated files
+# Turbo Repo (https://turborepo.dev/)
 .turbo
 
-# Nx generated files
+# Nx (https://nx.dev/)
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
