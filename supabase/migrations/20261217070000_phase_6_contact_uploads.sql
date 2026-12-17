@@ -23,6 +23,7 @@ alter table public.contact_rate_limits enable row level security;
 revoke all on public.contact_messages from public, anon, authenticated;
 grant select on public.contact_messages to authenticated;
 grant update(status) on public.contact_messages to authenticated;
+grant select, update(status) on public.contact_messages to service_role;
 create policy "admins can read contact messages" on public.contact_messages
   for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
