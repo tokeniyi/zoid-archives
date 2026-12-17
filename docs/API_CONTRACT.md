@@ -100,7 +100,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and a required `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths are mandatory and must be within `archives/<user-id>/...`; a story without a cover image is rejected. `category=general` returns all Archive sport categories and never Community posts. The current Phase 4 implementation validates the path and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. The client must upload the image before submitting the story until Storage upload validation is implemented. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must be within `archives/<user-id>/...` and include a non-empty object name; omission stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The current Phase 4 implementation validates the path and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. Image upload is not a prerequisite for submitting a story. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Reports and moderation
 
@@ -147,7 +147,6 @@ Validate MIME/size, generate paths server-side and prevent cross-user writes. St
 ## Implementation notes
 
 Do not use a global auth guard on the whole API. Public GET routes remain token-optional; protect only mutations and private resources. Enforce role and ownership in NestJS and RLS. Public profile projections must exclude email/phone.
-
 
 Readiness response example (all checks pass):
 
