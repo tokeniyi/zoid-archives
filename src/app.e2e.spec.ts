@@ -7,6 +7,7 @@ describe('Application foundation (e2e)', () => {
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
+    process.env.SUPABASE_TARGET = 'local';
     process.env.PORT = '3000';
     process.env.API_PREFIX = 'api/v1';
     process.env.CORS_ORIGIN = 'http://localhost:5173';

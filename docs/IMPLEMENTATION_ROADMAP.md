@@ -5,7 +5,7 @@ Scope: ZOID Community, Archives, Events, Connect and Auth. Storefront/commerce i
 ## Approved product decisions
 
 - Community and Archives are distinct domains with separate tables, controllers, feeds, comments and interaction records.
-- Shared sport values: `football`, `basketball`, `baseball`, `track`. `general` is an unfiltered feed view inside each section, not a stored content category.
+- Community and Archives use separate content tables and APIs and share the fixed stored category values `football`, `basketball`, `baseball` and `track`. `general` is an unfiltered feed view inside each section, not a stored category.
 - Visitors can publicly browse published Community posts, Archive stories and Events.
 - Members can publish Community posts and Archive stories, edit/delete their own published posts/stories, comment, like, repost, bookmark, follow and RSVP to events that require registration.
 - Archive submissions publish immediately; no pre-publication moderation queue.
@@ -22,7 +22,7 @@ Core decisions above are confirmed. Remaining details: guest reporting, public p
 
 ## Phase 1 — Backend foundation
 
-NestJS config, environment handling, `/api/v1`, CORS allowlist, DTO validation, error handling, liveness endpoint, Supabase server clients, test harness and CI. The `GET /health` endpoint is liveness-only and remains independent of external services. `GET /health/ready` independently probes Supabase Auth and the Supabase Data API/database with bounded timeouts, reports NestJS/Supabase/database status in JSON, and returns 503 if either dependency is unavailable. Verify healthy and dependency-failure responses, independent failure reporting and safe logging. The Supabase service exposes a clearly privileged service-role client only as `admin`, and creates per-request anon-key clients carrying the caller's access token so database requests remain subject to RLS. Verify clean build, liveness 200, validation and secret handling.
+NestJS config, environment handling, `/api/v1`, CORS allowlist, DTO validation, error handling, liveness endpoint, Supabase server clients, test harness and CI. Supabase target selection is configuration-only: `SUPABASE_TARGET=local` loads `.env.local` (default), while `SUPABASE_TARGET=cloud` loads `.env.cloud`; production injects Cloud credentials through environment variables. Both targets use the same client factory and authorization model. The `GET /health` endpoint is liveness-only and remains independent of external services. `GET /health/ready` independently probes Supabase Auth and the Supabase Data API/database on the selected target with bounded timeouts, reports NestJS/Supabase/database status in JSON, and returns 503 if either dependency is unavailable. Verify that local and Cloud client requests use the selected project URL and key, user clients forward only the caller token with the anon key, and service-role credentials remain confined to the admin client. Verify healthy and dependency-failure responses, independent failure reporting and safe logging. The Supabase service exposes a clearly privileged service-role client only as `admin`, and creates per-request anon-key clients carrying the caller's access token so database requests remain subject to RLS. Verify clean build, liveness 200, validation and secret handling.
 
 ## Phase 2 — Supabase Auth, profiles and access control
 
@@ -45,7 +45,7 @@ Verify General returns every visible Community category and no Archive stories; 
 
 ## Phase 4 — Archives and moderation
 
-Implement `archive_stories`, `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail.
+Implement `archive_stories` with an optional cover image (validate member ownership whenever supplied), `archive_comments`, `archive_likes`, `archive_bookmarks`, `archive_reads`; public feeds/details; immediate member submission; owner edit/delete; reports and admin soft-removal/audit trail. Category values are restricted by DTO validation and database constraints to `football`, `basketball`, `baseball` and `track`.
 
 Verify visitor reads but cannot submit/interact; member story appears publicly immediately; General returns all Archive sport categories only; sport filters work; authors cannot edit/delete others' stories; admin can review reports and remove/restore according to policy.
 
@@ -81,7 +81,7 @@ Review RLS, abuse controls, admin audit logs, safe logging, integration/e2e test
 | `events` | Admin event management, public reads, RSVPs and capacity. |
 | `contact` | Public contact intake and admin message handling. |
 | `uploads` | Signed Supabase Storage uploads. |
-| `supabase` | Shared server-side Supabase clients (request-scoped RLS client factory and explicitly privileged admin client). |
+| `supabase` | Shared Supabase connection configuration, target-independent client factory (public, caller-scoped and privileged), and selected-project health checks. |
 | `health` | Liveness endpoint and dependency-aware readiness checks for Supabase Auth and the Data API/database. |
 | `common` | Shared guards, decorators, filters and helpers. |
 

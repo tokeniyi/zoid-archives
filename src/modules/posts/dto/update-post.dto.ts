@@ -1,5 +1,4 @@
 import { ArrayMaxSize, IsArray, IsIn, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
-import { POST_CATEGORIES, PostCategory } from './list-posts-query.dto';
 
 export class UpdatePostDto {
   @ValidateIf((_object, value) => value !== undefined)
@@ -10,8 +9,10 @@ export class UpdatePostDto {
   content?: string;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsIn([...POST_CATEGORIES])
-  category?: PostCategory;
+  @IsString()
+  @IsIn(['football', 'basketball', 'baseball', 'track'])
+  @MaxLength(64)
+  category?: string;
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()

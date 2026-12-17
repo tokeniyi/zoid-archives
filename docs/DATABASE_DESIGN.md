@@ -5,14 +5,18 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 ## Core rules
 
 1. Separate publishing domains: `posts` for everyday Community updates and `archive_stories` for long-form stories. No generic shared content table.
-2. Separate feeds, comments and interaction tables; share only the sport-category vocabulary.
-3. Stored categories: `football`, `basketball`, `baseball`, `track`. `general` is an unfiltered feed query, not a stored category.
+2. Separate feeds, comments and interaction tables; use the same fixed four-value sport-category contract.
+3. Both domains store only `football`, `basketball`, `baseball` or `track`. `general` is an unfiltered feed query, not a stored category; there is no dynamic category catalogue.
 4. Public reads need no authentication. Mutations require an authenticated member/admin plus role/ownership authorization.
 5. Archive submissions publish immediately. Authors can edit/delete their own published posts and stories. Admin can review reports and remove content.
 6. Exactly one admin is provisioned through trusted operations. Visitor is not a database role.
 7. Launch auth is email/password via Supabase Auth. Use Supabase-managed email delivery for email confirmation and password-reset flows; Google/Apple OAuth is out of scope for launch.
 
 ## Tables
+
+### Sport category contract
+
+No category lookup table is used. Both content domains enforce the fixed stored values `football`, `basketball`, `baseball` and `track` with DTO validation and database CHECK constraints. `general` is query-only. Frontend presentation groups map `ZOID SPORTS` to `football`/`baseball`, `ZOID TRACK` to `track`, and `ZOID COURT` to `basketball`; these labels are never persisted.
 
 ### Identity and roles
 
@@ -26,7 +30,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category check in four sport values; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
+| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category CHECK constraint limited to `football`, `basketball`, `baseball`, `track`; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
 | `post_comments` | `id`, `post_id`, `author_id`, `content`, `status`, timestamps | FKs to posts/profiles. |
 | `post_likes` | `post_id`, `user_id`, `created_at` | Composite PK. |
 | `post_reposts` | `post_id`, `user_id`, `created_at` | Composite PK. |
@@ -37,7 +41,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `featured`, timestamps | Author FK; category check in four sport values; status defaults to `published`; immediate publication. Author may edit/delete own story; admin may moderate. |
+| `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category CHECK limited to `football`, `basketball`, `baseball` and `track`; `cover_image_path` is nullable; when present it must identify a non-empty object under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
 | `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
@@ -51,6 +55,10 @@ Do not model Archive stories as Community posts or as a subtype of posts.
 |---|---|---|
 | `content_reports` | `id`, nullable `reporter_id`, `target_type`, `target_id`, `reason`, `details`, `status`, `reviewed_by`, `reviewed_at`, `resolution_note`, timestamps | target type `post/archive_story`; status `open/reviewed/dismissed/actioned`; validate target existence in service/trigger. |
 | `admin_audit_logs` | `id`, `admin_id`, `action`, `target_type`, `target_id`, `reason`, `metadata jsonb`, `created_at` | Append-only record for moderation and event-management actions; no public read. |
+
+Authenticated members may select only the `id` of reports they submitted. This column-level grant plus an own-reporter RLS policy allows report creation to return the database-generated identifier without exposing report details or other members’ reports.
+
+Moderation audit rows are append-only at the database level: browser roles have no access, and `service_role` has insert-only privileges; update/delete are additionally rejected by a trigger.
 
 Owner deletion should use a soft-delete/status transition by default (for example `deleted_at` plus status) so moderation and audit context is not casually destroyed. Admin removal must preserve report/audit history. Hard deletion is a separate privacy/legal operation.
 
@@ -69,10 +77,10 @@ When `registration_required` is false, attendance does not require an RSVP. Do n
 ## Feed and category semantics
 
 - `GET /posts?category=general`: all visible Community posts across sport categories.
-- `GET /posts?category=football`: Football Community posts only.
+- `GET /posts?category=<category-slug>`: posts for one of the four fixed Community categories.
 - `GET /archives?category=general`: all visible Archive stories across sport categories.
-- `GET /archives?category=football`: Football Archive stories only.
-- Same sport values apply to Basketball, Baseball and Track.
+- `GET /archives?category=<category-slug>`: stories for one of the four fixed Archive categories.
+- Stored category slugs are restricted to `football`, `basketball`, `baseball` and `track`; `general` is query-only.
 - Never merge records across the two feeds. `general` is query-only and rejected in create/update payloads.
 
 ## Indexes

@@ -18,7 +18,7 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 - Cursor pagination `?limit=20&cursor=<opaque_cursor>`; default 20, maximum 50.
 - Status codes: 400 validation, 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict/capacity, 429 rate limited.
 - Interaction writes are idempotent.
-- Feed category values: `general`, `football`, `basketball`, `baseball`, `track`. General is query-only; content requires one sport category.
+- Stored Community and Archive category values are fixed to `football`, `basketball`, `baseball` and `track`. `general` is query-only and is never stored.
 
 ## Health and auth
 
@@ -45,6 +45,10 @@ Supabase client handles email/password signup, sign-in, sign-out, refresh, email
 | PUT/DELETE | `/profiles/:profileId/follow` | Member | Follow/unfollow. |
 
 Never expose email/phone in public profiles. Role and verification are not user-editable.
+
+## Sport categories
+
+Both Community and Archives accept only these stored category slugs: `football`, `basketball`, `baseball` and `track`. `general` is a query-only feed filter. Frontend labels are presentation groups, not API values: `ZOID SPORTS` maps to `football` and `baseball`, `ZOID TRACK` maps to `track`, and `ZOID COURT` maps to `basketball`. Requests and persisted records must use the canonical backend slug.
 
 ## Community — everyday posts
 
@@ -79,12 +83,12 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/archives` | Public | Archive-only published feed; category/query/sort/cursor filters. |
-| GET | `/archives/:storyId` | Public | Published story. |
+| GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
+| GET | `/archives/:storyId` | Public | Published story details. |
 | GET | `/archives/:storyId/comments` | Public | Visible comments. |
-| POST | `/archives/submissions` | Member | Submit story; immediately published. |
+| POST | `/archives/submissions` | Member | Submit and immediately publish a story. |
 | PATCH | `/archives/:storyId` | Member owner | Edit own story. |
-| DELETE | `/archives/:storyId` | Member owner / Admin | Delete own story or admin-remove. |
+| DELETE | `/archives/:storyId` | Member owner / Admin | Soft-delete own story or admin-remove. |
 | POST | `/archives/:storyId/comments` | Member | Comment. |
 | PUT/DELETE | `/archives/:storyId/like` | Member | Like/unlike. |
 | PUT/DELETE | `/archives/:storyId/bookmark` | Member | Bookmark/remove bookmark. |
@@ -92,19 +96,19 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission fields include title, location, year, category, optional kit/pull quote, content and cover image path. Server derives author from token and sets status to published. Client cannot choose another author or moderation state. Owner may later edit/delete; public reads immediately reflect a successful submission. `GET /archives?category=general` returns all visible Archive stories only.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Reports and moderation
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/reports` | Member initially; guest policy pending | Report Community post or Archive story. |
+| POST | `/reports` | Member | Report a published Community post or Archive story. |
 | GET | `/admin/reports` | Admin | Review reports. |
 | PATCH | `/admin/reports/:reportId` | Admin | Resolve/dismiss/action report. |
 | POST | `/admin/content/:contentType/:contentId/remove` | Admin | Soft-remove with reason and audit record. |
 | POST | `/admin/content/:contentType/:contentId/restore` | Admin | Restore if policy allows; audit action. |
 
-Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence.
+Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
 
 ## Events and RSVPs
 
