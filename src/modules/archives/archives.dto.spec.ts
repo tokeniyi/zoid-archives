@@ -13,17 +13,21 @@ describe('Phase 4 DTO validation', () => {
     coverImagePath: 'archives/11111111-1111-4111-8111-111111111111/cover.webp',
   };
 
-  it('accepts a valid Archive submission with its required image', async () => {
+  it('accepts a valid Archive submission with an image', async () => {
     expect(await validate(Object.assign(new CreateArchiveStoryDto(), validStory))).toHaveLength(0);
+  });
+
+  it('accepts an Archive submission without an image', async () => {
+    const { coverImagePath: _coverImagePath, ...withoutImage } = validStory;
+    expect(await validate(Object.assign(new CreateArchiveStoryDto(), withoutImage))).toHaveLength(0);
+  });
+
+  it('rejects a supplied blank image path', async () => {
+    expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, coverImagePath: ' ' }))).some(e => e.property === 'coverImagePath')).toBe(true);
   });
 
   it('accepts a new syntactically valid sport slug without a code change', async () => {
     expect(await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'rugby' }))).toHaveLength(0);
-  });
-
-  it('rejects a missing Archive cover image', async () => {
-    const { coverImagePath: _coverImagePath, ...withoutImage } = validStory;
-    expect((await validate(Object.assign(new CreateArchiveStoryDto(), withoutImage))).some(e => e.property === 'coverImagePath')).toBe(true);
   });
 
   it('rejects general as a stored Archive category', async () => {
