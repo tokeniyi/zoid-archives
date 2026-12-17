@@ -40,8 +40,12 @@ export class ArchivesService {
       const {error}=await this.db.admin.rpc('moderate_content',{p_admin_id:u.id,p_target_type:'archive_story',p_target_id:id,p_action:'remove',p_reason:'Admin deleted Archive story'});
       if(error)throw new BadRequestException('Unable to delete Archive story.');
     }else{
-      const {error}=await this.db.admin.from('archive_stories').update({status:'deleted',deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id);
+      const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories')
+        .update({status:'deleted',deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+        .eq('id',id).eq('author_id',u.id).eq('status','published').is('deleted_at',null)
+        .select('id').maybeSingle();
       if(error)throw new BadRequestException('Unable to delete Archive story.');
+      if(!data)throw new NotFoundException('Archive story is no longer available.');
     }
     return {data:{id,deleted:true}};}
   async comment(u:AuthenticatedUser,id:string,d:CreateArchiveCommentDto){await this.visible(id);const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_comments').insert({story_id:id,author_id:u.id,content:d.content.trim()}).select(COMMENTS).single();
