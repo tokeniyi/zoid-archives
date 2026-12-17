@@ -53,7 +53,9 @@ grant update(title,location,story_year,category,kit,pull_quote,content,cover_ima
 grant select on public.archive_comments to anon,authenticated;
 grant insert(story_id,author_id,content) on public.archive_comments to authenticated;
 grant select,insert,delete on public.archive_likes,public.archive_bookmarks to authenticated;
-grant select,insert,update on public.archive_reads to authenticated;
+grant select on public.archive_reads to authenticated;
+grant insert(story_id,user_id,last_read_at) on public.archive_reads to authenticated;
+grant update(story_id,user_id,last_read_at) on public.archive_reads to authenticated;
 grant insert(reporter_id,target_type,target_id,reason,details) on public.content_reports to authenticated;
 grant all on public.archive_stories,public.archive_comments,public.archive_likes,public.archive_bookmarks,public.archive_reads,public.content_reports,public.admin_audit_logs to service_role;
 grant select,update on public.posts to service_role;
@@ -71,7 +73,7 @@ create policy "members bookmark as themselves" on public.archive_bookmarks for i
 create policy "members remove own Archive bookmarks" on public.archive_bookmarks for delete to authenticated using((select auth.uid())=user_id);
 create policy "members read own Archive history" on public.archive_reads for select to authenticated using((select auth.uid())=user_id);
 create policy "members record own Archive reads" on public.archive_reads for insert to authenticated with check((select auth.uid())=user_id and exists(select 1 from public.archive_stories s where s.id=story_id and s.status='published' and s.deleted_at is null));
-create policy "members update own Archive history" on public.archive_reads for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id);
+create policy "members update own Archive history" on public.archive_reads for update to authenticated using((select auth.uid())=user_id) with check((select auth.uid())=user_id and exists(select 1 from public.archive_stories s where s.id=story_id and s.status='published' and s.deleted_at is null));
 create policy "members report as themselves" on public.content_reports for insert to authenticated with check((select auth.uid())=reporter_id and status='open' and reviewed_by is null and reviewed_at is null);
 
 -- These invoker functions are executable only by the backend service role. Each action and audit insert is atomic.
