@@ -3,7 +3,7 @@ import { SupabaseConnectionConfig } from './supabase.config';
 
 describe('SupabaseClientFactory', () => {
   const factory = new SupabaseClientFactory();
-  let fetchSpy: jest.SpiedFunction<typeof fetch>;
+  let fetchSpy: jest.SpiedFunction<typeof fetch> | undefined;
 
   const response = () =>
     new Response('[]', {
@@ -19,7 +19,8 @@ describe('SupabaseClientFactory', () => {
   });
 
   afterEach(() => {
-    fetchSpy.mockRestore();
+    fetchSpy?.mockRestore();
+    fetchSpy = undefined;
   });
 
   const connection = (
@@ -35,6 +36,7 @@ describe('SupabaseClientFactory', () => {
   });
 
   async function inspectRequest() {
+    if (!fetchSpy) throw new Error('The fetch spy was not initialized.');
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [input, init] = fetchSpy.mock.calls[0];
     return {
