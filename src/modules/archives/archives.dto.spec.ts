@@ -26,8 +26,14 @@ describe('Phase 4 DTO validation', () => {
     expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, coverImagePath: ' ' }))).some(e => e.property === 'coverImagePath')).toBe(true);
   });
 
-  it('accepts a new syntactically valid sport slug without a code change', async () => {
-    expect(await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'rugby' }))).toHaveLength(0);
+  it('accepts each supported stored Archive category', async () => {
+    for (const category of ['football', 'basketball', 'baseball', 'track']) {
+      expect(await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category }))).toHaveLength(0);
+    }
+  });
+
+  it('rejects categories outside the backend contract', async () => {
+    expect((await validate(Object.assign(new CreateArchiveStoryDto(), { ...validStory, category: 'rugby' }))).some(e => e.property === 'category')).toBe(true);
   });
 
   it('rejects general as a stored Archive category', async () => {

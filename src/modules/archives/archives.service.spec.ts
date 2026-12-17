@@ -76,6 +76,23 @@ describe('ArchivesService', () => {
     expect(db.admin.from).not.toHaveBeenCalled();
   });
 
+
+  it('rejects a directory-only image path', async () => {
+    await expect(service.create(user, storyDto(`archives/${user.id}/`))).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.createUserClient).not.toHaveBeenCalled();
+  });
+
+  it('rejects whitespace-padded and traversal image paths', async () => {
+    await expect(service.create(user, storyDto(`archives/${user.id}/ cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(user, storyDto(`archives/${user.id}/../other/cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.createUserClient).not.toHaveBeenCalled();
+  });
+
+  it('rejects another member namespace before database access', async () => {
+    await expect(service.create(user, storyDto('archives/33333333-3333-4333-8333-333333333333/cover.webp'))).rejects.toBeInstanceOf(ForbiddenException);
+    expect(db.createUserClient).not.toHaveBeenCalled();
+  });
+
   it('rejects an empty update before database access', async () => {
     await expect(service.update(user, '22222222-2222-4222-8222-222222222222', {})).rejects.toBeInstanceOf(BadRequestException);
   });
