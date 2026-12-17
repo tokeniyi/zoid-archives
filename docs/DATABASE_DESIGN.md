@@ -26,7 +26,7 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, timestamps | Author FK; category check in four sport values; status defaults to `published`. Owner may edit/delete own post; admin can moderate. |
+| `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category check in four sport values; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
 | `post_comments` | `id`, `post_id`, `author_id`, `content`, `status`, timestamps | FKs to posts/profiles. |
 | `post_likes` | `post_id`, `user_id`, `created_at` | Composite PK. |
 | `post_reposts` | `post_id`, `user_id`, `created_at` | Composite PK. |
