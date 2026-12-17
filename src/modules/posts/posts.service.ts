@@ -27,7 +27,7 @@ export class PostsService {
       .limit(limit + 1);
     if (query.category && query.category !== 'general') builder = builder.eq('category', query.category);
     if (query.authorId) builder = builder.eq('author_id', query.authorId);
-    if (query.tag) builder = builder.contains('hashtags', [query.tag.trim().replace(/^#/, '')]);
+    if (query.tag) builder = builder.contains('hashtags', [query.tag.trim().startsWith('#') ? query.tag.trim() : `#${query.tag.trim()}`]);
     if (query.cursor) {
       const cursor = this.decodeCursor(query.cursor);
       builder = builder.or(`created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`);
@@ -183,7 +183,7 @@ export class PostsService {
         .select('id, username, display_name, avatar_url, is_verified').in('id', ids)
       : { data: [], error: null };
     if (profilesError) throw new BadRequestException('Unable to retrieve member profiles.');
-    const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    const byId = new Map<string, Record<string, any>>((profiles ?? []).map((profile) => [profile.id, profile] as [string, Record<string, any>]));
     const mapped = rows.map((row) => ({
       ...row,
       id: direction === 'followers' ? row.follower_id : row.following_id,
@@ -199,7 +199,7 @@ export class PostsService {
         .select('id, username, display_name, avatar_url, is_verified').in('id', ids)
       : { data: [], error: null };
     if (error) throw new BadRequestException('Unable to retrieve post authors.');
-    const authors = new Map((data ?? []).map((profile) => [profile.id, profile]));
+    const authors = new Map<string, Record<string, any>>((data ?? []).map((profile) => [profile.id, profile] as [string, Record<string, any>]));
     return posts.map((post) => this.serializePost({ ...post, author: authors.get(post.author_id) ?? null }));
   }
 

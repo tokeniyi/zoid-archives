@@ -8,7 +8,7 @@ export class CreatePostDto {
   @MaxLength(5000)
   content!: string;
 
-  @IsIn(POST_CATEGORIES)
+  @IsIn([...POST_CATEGORIES])
   category!: PostCategory;
 
   @IsOptional()

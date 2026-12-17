@@ -10,7 +10,7 @@ export class UpdatePostDto {
   content?: string;
 
   @IsOptional()
-  @IsIn(POST_CATEGORIES)
+  @IsIn([...POST_CATEGORIES])
   category?: PostCategory;
 
   @IsOptional()
