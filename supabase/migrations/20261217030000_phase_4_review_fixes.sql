@@ -26,6 +26,46 @@ create policy "public can read active sport categories"
   on public.sport_categories for select to anon, authenticated
   using (is_active = true);
 
+-- A category must be active and enabled for its own domain before members can
+-- create or reclassify content in that domain.
+drop policy "members can create their own Community posts" on public.posts;
+create policy "members can create their own Community posts" on public.posts
+  for insert to authenticated with check (
+    (select auth.uid()) = author_id and status = 'published' and deleted_at is null
+    and (image_path is null or image_path like ('posts/' || (select auth.uid())::text || '/%'))
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.community_enabled)
+  );
+
+drop policy "authors can update their own Community posts" on public.posts;
+create policy "authors can update their own Community posts" on public.posts
+  for update to authenticated using ((select auth.uid()) = author_id and status = 'published' and deleted_at is null)
+  with check (
+    (select auth.uid()) = author_id and status = 'published' and deleted_at is null
+    and (image_path is null or image_path like ('posts/' || (select auth.uid())::text || '/%'))
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.community_enabled)
+  );
+
+drop policy "members submit own published Archive stories" on public.archive_stories;
+create policy "members submit own published Archive stories" on public.archive_stories
+  for insert to authenticated with check (
+    (select auth.uid()) = author_id and status = 'published' and deleted_at is null
+    and cover_image_path like ('archives/' || (select auth.uid())::text || '/%')
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.archives_enabled)
+  );
+
+drop policy "authors update own published Archive stories" on public.archive_stories;
+create policy "authors update own published Archive stories" on public.archive_stories
+  for update to authenticated using ((select auth.uid()) = author_id and status = 'published' and deleted_at is null)
+  with check (
+    (select auth.uid()) = author_id and status = 'published' and deleted_at is null
+    and cover_image_path like ('archives/' || (select auth.uid())::text || '/%')
+    and exists (select 1 from public.sport_categories c
+      where c.slug = category and c.is_active and c.archives_enabled)
+  );
+
 alter table public.posts drop constraint if exists posts_category_check;
 alter table public.posts
   add constraint posts_category_fkey
