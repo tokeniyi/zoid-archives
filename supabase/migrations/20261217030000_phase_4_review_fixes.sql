@@ -218,3 +218,10 @@ for each row execute function public.prevent_admin_audit_log_mutation();
 revoke all on function public.prevent_admin_audit_log_mutation() from public, anon, authenticated;
 revoke all on public.admin_audit_logs from service_role, anon, authenticated;
 grant insert on public.admin_audit_logs to service_role;
+
+-- Owner deletion is a narrow caller-scoped update, not a service-role write.
+grant update(status, deleted_at) on public.archive_stories to authenticated;
+create policy "authors can soft delete own Archive stories"
+  on public.archive_stories for update to authenticated
+  using ((select auth.uid()) = author_id and status = 'published' and deleted_at is null)
+  with check ((select auth.uid()) = author_id and status = 'deleted' and deleted_at is not null);
