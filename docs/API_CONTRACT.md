@@ -46,7 +46,15 @@ Supabase client handles email/password signup, sign-in, sign-out, refresh, email
 
 Never expose email/phone in public profiles. Role and verification are not user-editable.
 
-## Sport categories\n\n| Method | Path | Auth | Purpose |\n|---|---|---|---|\n| GET | `/categories` | Public | List active sport categories and the sections in which each is enabled. Optional `section=community` or `section=archives` filters the result. |\n\nCategory slugs are stored in `sport_categories`, shared by the two independent content domains. To add a sport, insert a category row and enable it for Community, Archives or both; no DTO or application-code change is required. `general` is never inserted as a category.\n\n## Community — everyday posts
+## Sport categories
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/categories` | Public | List active sport categories and the sections in which each is enabled. Optional `section=community` or `section=archives` filters the result. |
+
+Category slugs are stored in `sport_categories`, shared by the two independent content domains. To add a sport, insert a category row and enable it for Community, Archives or both; no DTO or application-code change is required. `general` is never inserted as a category.
+
+## Community — everyday posts
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
