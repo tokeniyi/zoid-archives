@@ -28,10 +28,10 @@ export class ArchivesService {
     const rows=await this.commentAuthors(data??[]),page=rows.slice(0,limit),last=page.at(-1);
     return {data:page,pagination:{limit,nextCursor:(rows.length>limit&&last)?this.encode(last.createdAt,last.id):null}};}
   async create(u:AuthenticatedUser,d:CreateArchiveStoryDto){this.imagePath(d.coverImagePath,u.id);
-    const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories').insert({author_id:u.id,title:d.title.trim(),location:d.location.trim(),story_year:d.storyYear,category:d.category,kit:d.kit?.trim()??null,pull_quote:d.pullQuote?.trim()??null,content:d.content.trim(),cover_image_path:d.coverImagePath??null}).select(FIELDS).single();
+    const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories').insert({author_id:u.id,title:d.title.trim(),location:d.location.trim(),story_year:d.storyYear,category:d.category,kit:d.kit?.trim()??null,pull_quote:d.pullQuote?.trim()??null,content:d.content.trim(),cover_image_path:d.coverImagePath}).select(FIELDS).single();
     if(error||!data)throw new BadRequestException('Unable to submit Archive story.');return {data:(await this.authors([data]))[0]};}
   async update(u:AuthenticatedUser,id:string,d:UpdateArchiveStoryDto){if(!Object.keys(d).length)throw new BadRequestException('At least one editable story field is required.');
-    if(d.coverImagePath) this.imagePath(d.coverImagePath,u.id);await this.owner(u,id);
+    if(d.coverImagePath!==undefined) this.imagePath(d.coverImagePath,u.id);await this.owner(u,id);
     const p:any={updated_at:new Date().toISOString()};for(const [k,v] of Object.entries({title:d.title?.trim(),location:d.location?.trim(),story_year:d.storyYear,category:d.category,kit:d.kit?.trim()??(d.kit===null?null:undefined),pull_quote:d.pullQuote?.trim()??(d.pullQuote===null?null:undefined),content:d.content?.trim(),cover_image_path:d.coverImagePath}))if(v!==undefined)p[k]=v;
     const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories').update(p).eq('id',id).eq('author_id',u.id).select(FIELDS).single();
     if(error||!data)throw new BadRequestException('Unable to update Archive story.');return {data:(await this.authors([data]))[0]};}
@@ -40,8 +40,12 @@ export class ArchivesService {
       const {error}=await this.db.admin.rpc('moderate_content',{p_admin_id:u.id,p_target_type:'archive_story',p_target_id:id,p_action:'remove',p_reason:'Admin deleted Archive story'});
       if(error)throw new BadRequestException('Unable to delete Archive story.');
     }else{
-      const {error}=await this.db.admin.from('archive_stories').update({status:'deleted',deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id);
+      const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_stories')
+        .update({status:'deleted',deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+        .eq('id',id).eq('author_id',u.id).eq('status','published').is('deleted_at',null)
+        .select('id').maybeSingle();
       if(error)throw new BadRequestException('Unable to delete Archive story.');
+      if(!data)throw new NotFoundException('Archive story is no longer available.');
     }
     return {data:{id,deleted:true}};}
   async comment(u:AuthenticatedUser,id:string,d:CreateArchiveCommentDto){await this.visible(id);const {data,error}=await this.db.createUserClient(u.accessToken).from('archive_comments').insert({story_id:id,author_id:u.id,content:d.content.trim()}).select(COMMENTS).single();
@@ -60,7 +64,7 @@ export class ArchivesService {
   private async visible(id:string){const {data,error}=await this.db.createPublicClient().from('archive_stories').select('id').eq('id',id).eq('status','published').is('deleted_at',null).maybeSingle();if(error)throw new BadRequestException('Unable to verify Archive story.');if(!data)throw new NotFoundException('Archive story not found.');}
   private async getForMutation(u:AuthenticatedUser,id:string){const c=u.role==='admin'?this.db.admin:this.db.createUserClient(u.accessToken);const {data,error}=await c.from('archive_stories').select('id,author_id,status,deleted_at').eq('id',id).maybeSingle();if(error)throw new BadRequestException('Unable to retrieve Archive story.');if(!data||data.status!=='published'||data.deleted_at)throw new NotFoundException('Archive story not found.');return data;}
   private async owner(u:AuthenticatedUser,id:string){const s=await this.getForMutation(u,id);if(s.author_id!==u.id)throw new ForbiddenException('You can only edit your own Archive stories.');}
-  private imagePath(path:string|undefined,id:string){if(path&&!path.startsWith(`archives/${id}/`))throw new ForbiddenException('Archive cover images must belong to the authenticated member.');}
+  private imagePath(path:string,id:string){if(!path.startsWith(`archives/${id}/`)||path.length<=`archives/${id}/`.length)throw new ForbiddenException('Archive cover images must belong to the authenticated member.');}
   private async authors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive authors.');
     const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,authorId:r.author_id,author:m.get(r.author_id)??null,title:r.title,location:r.location,storyYear:r.story_year,category:r.category,kit:r.kit,pullQuote:r.pull_quote,content:r.content,coverImagePath:r.cover_image_path,status:r.status,featured:r.featured,createdAt:r.created_at,updatedAt:r.updated_at}));}
   private async commentAuthors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive comment authors.');const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,storyId:r.story_id,authorId:r.author_id,author:m.get(r.author_id)??null,content:r.content,createdAt:r.created_at,updatedAt:r.updated_at}));}
