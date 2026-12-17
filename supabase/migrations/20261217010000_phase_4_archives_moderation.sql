@@ -87,7 +87,7 @@ begin
    where id=p_target_id and (p_action<>'restore' or status='deleted');
  else
   update public.archive_stories set status=next_status,deleted_at=case when p_action='remove' then now() else null end,updated_at=now()
-   where id=p_target_id and (p_action<>'restore' or status='removed');
+   where id=p_target_id and (p_action<>'restore' or status in ('removed','deleted'));
  end if;
  get diagnostics affected=row_count;if affected=0 then raise no_data_found;end if;
  insert into public.admin_audit_logs(admin_id,action,target_type,target_id,reason)
