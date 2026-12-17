@@ -15,6 +15,11 @@ describe('Community DTO validation', () => {
     expect(await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
   });
 
+  it('rejects general as a stored Community category', async () => {
+    const dto = Object.assign(new CreatePostDto(), { content: 'A community update', category: 'general' });
+    expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).some((error) => error.property === 'category')).toBe(true);
+  });
+
   it('rejects malformed category slugs', async () => {
     const dto = Object.assign(new CreatePostDto(), { content: 'A community update', category: 'Rugby Union' });
     expect((await validate(dto, { whitelist: true, forbidNonWhitelisted: true })).some((error) => error.property === 'category')).toBe(true);
