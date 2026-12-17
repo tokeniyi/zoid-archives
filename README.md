@@ -23,6 +23,8 @@ npm ci
 Copy-Item .env.example .env.local
 ```
 
+If you already have a local `.env` file, copy it to `.env.local` and confirm its URL and keys are from `npx supabase status`. The backend no longer loads `.env` directly.
+
 Start the local Supabase stack and copy its API URL, anon key and service-role key from `npx supabase status` into `.env.local`:
 
 ```powershell
