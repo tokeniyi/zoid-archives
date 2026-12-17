@@ -17,7 +17,7 @@ export function validateEnvironment(config: Environment): Environment {
 
   for (const key of REQUIRED_VARIABLES) {
     if (typeof config[key] !== 'string' || !config[key].trim()) {
-      errors.push(`${key} is required.`);
+      errors.push(key + ' is required.');
     }
   }
 
@@ -37,7 +37,7 @@ export function validateEnvironment(config: Environment): Environment {
   }
 
   const port = config.PORT === undefined ? '3000' : String(config.PORT);
-  if (!/^\\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+  if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     errors.push('PORT must be an integer between 1 and 65535.');
   }
 
@@ -68,22 +68,22 @@ export function validateEnvironment(config: Environment): Environment {
       try {
         const parsed = new URL(origin);
         if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) {
-          errors.push(`CORS_ORIGIN contains an invalid origin: ${origin}.`);
+          errors.push('CORS_ORIGIN contains an invalid origin: ' + origin + '.');
         }
       } catch {
-        errors.push(`CORS_ORIGIN contains an invalid origin: ${origin}.`);
+        errors.push('CORS_ORIGIN contains an invalid origin: ' + origin + '.');
       }
     }
   }
 
   if (errors.length) {
-    throw new Error(`Invalid environment configuration: ${errors.join(' ')}`);
+    throw new Error('Invalid environment configuration: ' + errors.join(' '));
   }
 
   return {
     ...config,
     SUPABASE_TARGET: supabaseTarget,
-    SUPABASE_URL: typeof supabaseUrl === 'string' ? supabaseUrl.trim().replace(/\\/+$/, '') : supabaseUrl,
+    SUPABASE_URL: typeof supabaseUrl === 'string' ? supabaseUrl.trim().replace(/\/+$/, '') : supabaseUrl,
     NODE_ENV: nodeEnv,
     PORT: Number(port),
     API_PREFIX: apiPrefix,
