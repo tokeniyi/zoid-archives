@@ -94,17 +94,36 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 
 Submission fields include title, location, year, category, optional kit/pull quote, content and cover image path. Server derives author from token and sets status to published. Client cannot choose another author or moderation state. Owner may later edit/delete; public reads immediately reflect a successful submission. `GET /archives?category=general` returns all visible Archive stories only.
 
+## Archives — long-form athlete stories
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
+| GET | `/archives/:storyId` | Public | Published story details. |
+| GET | `/archives/:storyId/comments` | Public | Visible comments. |
+| POST | `/archives/submissions` | Member | Submit and immediately publish a story. |
+| PATCH | `/archives/:storyId` | Member owner | Edit own story. |
+| DELETE | `/archives/:storyId` | Member owner / Admin | Soft-delete own story or admin-remove. |
+| POST | `/archives/:storyId/comments` | Member | Comment. |
+| PUT/DELETE | `/archives/:storyId/like` | Member | Like/unlike. |
+| PUT/DELETE | `/archives/:storyId/bookmark` | Member | Bookmark/remove bookmark. |
+| PUT | `/archives/:storyId/read` | Member | Record reading history. |
+| GET | `/bookmarks/archives` | Member | Own saved stories. |
+| GET | `/archives/reading-history` | Member | Own reading history. |
+
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. Cover image paths must be within `archives/<user-id>/...`. `category=general` returns all Archive sport categories and never Community posts.
+
 ## Reports and moderation
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/reports` | Member initially; guest policy pending | Report Community post or Archive story. |
+| POST | `/reports` | Member | Report a published Community post or Archive story. |
 | GET | `/admin/reports` | Admin | Review reports. |
 | PATCH | `/admin/reports/:reportId` | Admin | Resolve/dismiss/action report. |
 | POST | `/admin/content/:contentType/:contentId/remove` | Admin | Soft-remove with reason and audit record. |
 | POST | `/admin/content/:contentType/:contentId/restore` | Admin | Restore if policy allows; audit action. |
 
-Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence.
+Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
 
 ## Events and RSVPs
 
