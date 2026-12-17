@@ -12,7 +12,7 @@ The backend uses the same Supabase SDK and client roles for both Supabase CLI an
 - Cloud targets require an HTTPS project URL.
 - In production, set `SUPABASE_TARGET=cloud` and provide the connection variables through the hosting provider's environment/secret manager. A local environment file is not required.
 
-For local development, copy `.env.example` to `.env.local` and populate it with the values shown by `npx supabase status` after `npx supabase start`.
+For local development, copy `.env.example` to `.env.local` and populate it with the values shown by `npx supabase status` after `npx supabase start`. If you already have a `.env` file, copy it to `.env.local` and verify that its URL and keys point to the local CLI project; the backend no longer loads `.env` directly.
 
 For local testing against Cloud, copy `.env.cloud.example` to `.env.cloud`, fill in the Cloud project values, then select it in PowerShell:
 
