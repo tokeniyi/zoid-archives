@@ -1,14 +1,11 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
-
-export const POST_CATEGORIES = ['football', 'basketball', 'baseball', 'track'] as const;
-export type PostCategory = (typeof POST_CATEGORIES)[number];
+import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
 
 export class ListPostsQueryDto {
   @IsOptional()
   @IsString()
-  @IsIn(['general', ...POST_CATEGORIES])
-  category?: 'general' | PostCategory;
+  @Matches(/^(general|[a-z0-9]+(?:-[a-z0-9]+)*)$/)
+  category?: string;
 
   @IsOptional()
   @IsString()
