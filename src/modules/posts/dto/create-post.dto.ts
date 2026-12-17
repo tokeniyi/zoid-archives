@@ -1,5 +1,4 @@
-import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-import { POST_CATEGORIES, PostCategory } from './list-posts-query.dto';
+import { ArrayMaxSize, IsArray, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreatePostDto {
   @IsString()
@@ -8,8 +7,10 @@ export class CreatePostDto {
   @MaxLength(5000)
   content!: string;
 
-  @IsIn([...POST_CATEGORIES])
-  category!: PostCategory;
+  @IsString()
+  @Matches(/^(?!general$)[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  @MaxLength(64)
+  category!: string;
 
   @IsOptional()
   @IsArray()
