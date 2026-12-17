@@ -14,8 +14,7 @@ describe('ArchivesService', () => {
     service = new ArchivesService(db as SupabaseService);
   });
 
-  it('creates and immediately publishes a story under the verified author id with its image', async () => {
-    const row = { id: '22222222-2222-4222-8222-222222222222', author_id: user.id, title: 'Story', status: 'published', cover_image_path: coverImagePath };
+  const mockCreate = (row: any) => {
     const single = jest.fn().mockResolvedValue({ data: row, error: null });
     const select = jest.fn().mockReturnValue({ single });
     const insert = jest.fn().mockReturnValue({ select });
@@ -23,16 +22,33 @@ describe('ArchivesService', () => {
     db.createUserClient.mockReturnValue({ from });
     const inFn = jest.fn().mockResolvedValue({ data: [], error: null });
     const selectProfiles = jest.fn().mockReturnValue({ in: inFn });
-    const fromProfiles = jest.fn().mockReturnValue({ select: selectProfiles });
-    db.createPublicClient.mockReturnValue({ from: fromProfiles });
+    db.createPublicClient.mockReturnValue({ from: () => ({ select: selectProfiles }) });
+    return insert;
+  };
 
-    const result = await service.create(user, { title: 'Story', location: 'Lagos', storyYear: 2020, category: 'football', content: 'A sufficiently long athlete story.', coverImagePath });
+  const storyDto = (coverImagePath?: string) => ({
+    title: 'Story', location: 'Lagos', storyYear: 2020, category: 'football',
+    content: 'A sufficiently long athlete story.', ...(coverImagePath === undefined ? {} : { coverImagePath }),
+  });
+
+  it('creates and immediately publishes a story with its optional image', async () => {
+    const row = { id: '22222222-2222-4222-8222-222222222222', author_id: user.id, title: 'Story', status: 'published', cover_image_path: coverImagePath };
+    const insert = mockCreate(row);
+    const result = await service.create(user, storyDto(coverImagePath));
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ author_id: user.id, cover_image_path: coverImagePath }));
     expect(result.data.status).toBe('published');
   });
 
-  it('rejects a cover path outside the caller namespace', async () => {
-    await expect(service.create(user, { title: 'Story', location: 'Lagos', storyYear: 2020, category: 'football', content: 'A sufficiently long athlete story.', coverImagePath: 'archives/other-user/cover.webp' })).rejects.toBeInstanceOf(ForbiddenException);
+  it('creates and publishes a story with a null image when none is supplied', async () => {
+    const row = { id: '22222222-2222-4222-8222-222222222222', author_id: user.id, title: 'Story', status: 'published', cover_image_path: null };
+    const insert = mockCreate(row);
+    const result = await service.create(user, storyDto());
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ author_id: user.id, cover_image_path: null }));
+    expect(result.data.coverImagePath).toBeNull();
+  });
+
+  it('rejects a supplied cover path outside the caller namespace', async () => {
+    await expect(service.create(user, storyDto('archives/other-user/cover.webp'))).rejects.toBeInstanceOf(ForbiddenException);
     expect(db.createUserClient).not.toHaveBeenCalled();
   });
 
