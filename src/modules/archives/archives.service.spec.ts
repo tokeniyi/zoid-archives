@@ -85,6 +85,8 @@ describe('ArchivesService', () => {
   it('rejects whitespace-padded and traversal image paths', async () => {
     await expect(service.create(user, storyDto(`archives/${user.id}/ cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.create(user, storyDto(`archives/${user.id}/../other/cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(user, storyDto(`archives/${user.id}/./cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(user, storyDto(`archives/${user.id}/folder\\\\cover.webp`))).rejects.toBeInstanceOf(BadRequestException);
     expect(db.createUserClient).not.toHaveBeenCalled();
   });
 
