@@ -19,5 +19,11 @@ describe('ArchivesService',()=>{
   await expect(service.create(user,{title:'Story',location:'Lagos',storyYear:2020,category:'football',content:'A sufficiently long athlete story.',coverImagePath:'archives/other-user/cover.webp'})).rejects.toBeInstanceOf(ForbiddenException);
   expect(db.createUserClient).not.toHaveBeenCalled();
  });
+ it('rejects editing another member story',async()=>{
+  const maybeSingle=jest.fn().mockResolvedValue({data:{id:'22222222-2222-4222-8222-222222222222',author_id:'33333333-3333-4333-8333-333333333333',status:'published',deleted_at:null},error:null});
+  const eq=jest.fn().mockReturnValue({maybeSingle}),select=jest.fn().mockReturnValue({eq}),from=jest.fn().mockReturnValue({select});
+  db.createUserClient.mockReturnValue({from});
+  await expect(service.update(user,'22222222-2222-4222-8222-222222222222',{title:'Updated story'})).rejects.toBeInstanceOf(ForbiddenException);
+ });
  it('rejects an empty update before database access',async()=>{await expect(service.update(user,'22222222-2222-4222-8222-222222222222',{})).rejects.toBeInstanceOf(BadRequestException);});
 });
