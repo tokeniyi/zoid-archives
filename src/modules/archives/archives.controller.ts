@@ -9,6 +9,8 @@ import { CreateArchiveCommentDto, CreateArchiveStoryDto, ListArchivesQueryDto, U
 export class ArchivesController {
   constructor(private readonly service: ArchivesService) {}
   @Get('archives') list(@Query() q: ListArchivesQueryDto) { return this.service.list(q); }
+  @Get('archives/reading-history') @UseGuards(SupabaseAuthGuard)
+  history(@CurrentUser() u: AuthenticatedUser, @Query() q: ListArchivesQueryDto) { return this.service.memberStories(u,q,'archive_reads'); }
   @Get('archives/:id') get(@Param('id', ParseUUIDPipe) id: string) { return this.service.get(id); }
   @Get('archives/:id/comments') comments(@Param('id', ParseUUIDPipe) id: string, @Query() q: ListArchivesQueryDto) { return this.service.comments(id,q); }
   @Post('archives/submissions') @UseGuards(SupabaseAuthGuard)
@@ -31,6 +33,4 @@ export class ArchivesController {
   read(@CurrentUser() u: AuthenticatedUser, @Param('id',ParseUUIDPipe) id: string) { return this.service.read(u,id); }
   @Get('bookmarks/archives') @UseGuards(SupabaseAuthGuard)
   bookmarks(@CurrentUser() u: AuthenticatedUser, @Query() q: ListArchivesQueryDto) { return this.service.memberStories(u,q,'archive_bookmarks'); }
-  @Get('archives/reading-history') @UseGuards(SupabaseAuthGuard)
-  history(@CurrentUser() u: AuthenticatedUser, @Query() q: ListArchivesQueryDto) { return this.service.memberStories(u,q,'archive_reads'); }
 }
