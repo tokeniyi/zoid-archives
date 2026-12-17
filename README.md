@@ -38,7 +38,7 @@ The backend defaults to the local target and loads `.env.local`. Start it with:
 npm run start:dev
 ```
 
-To run the backend against Supabase Cloud from a local machine, create `.env.cloud` from `.env.cloud.example`, fill it with the Cloud project's URL and keys, and select that target **before** starting NestJS:
+To run the backend against Supabase Cloud from a local machine, create `.env.cloud` from `.env.cloud.example`, fill in the Cloud project's URL and keys, and select that target **before** starting NestJS:
 
 ```powershell
 Copy-Item .env.cloud.example .env.cloud
@@ -53,7 +53,7 @@ $env:SUPABASE_TARGET = "local"
 npm run start:dev
 ```
 
-For production, set `SUPABASE_TARGET=cloud` and inject the Cloud project's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` through the hosting provider's environment/secret configuration. Do not commit `.env.local`, `.env.cloud` or real keys.
+For production, set `SUPABASE_TARGET=cloud` and inject the Cloud project's `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` through the hosting provider's environment/secret configuration. Production Supabase URLs must use HTTPS. Do not commit `.env.local`, `.env.cloud` or real keys.
 
 Local and Cloud are separate Supabase projects with separate data. Apply and verify migrations against each project deliberately; changing the target only changes which project the backend connects to.
 
@@ -68,7 +68,7 @@ Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
 
 ## Design principles
 - Community and Archives have independent APIs and content tables; both use the shared, database-driven sport-category catalogue.
-- Archive stories require a member-owned cover image path.
+- Archive story cover images are optional. When supplied, the path must belong to the authenticated member's `archives/<user-id>/` namespace and identify a non-empty object path.
 - NestJS owns HTTP routing, validation, orchestration and business rules.
 - Supabase Auth owns identity and credentials.
 - Supabase PostgreSQL owns persistent application data.
