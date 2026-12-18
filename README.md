@@ -18,7 +18,7 @@ In scope: profiles, community posts/interactions, archive stories/submissions, e
 Out of scope: storefront, products, cart, checkout, orders, delivery, inventory and commerce administration.
 
 ## Status
-Phase 1 backend foundation and Phase 2 authentication/profile/access-control implementation are merged into `main`. Phase 3 implements the Community API and its Supabase schema. Phase 4 implements Archives and content moderation. Phase 5 implements Events and RSVP capacity. Phase 6 implements Contact and signed media uploads. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md) and [Phase 2 Auth setup](docs/PHASE_2_AUTH_SETUP.md).
+Phase 1 backend foundation and Phase 2 authentication/profile/access-control implementation are merged into `main`. Phase 3 implements the Community API and its Supabase schema. Phase 4 implements Archives and content moderation. Phase 5 implements Events and RSVP capacity. Phase 6 implements Contact and signed media uploads. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), [API reference](docs/API_REFERENCE.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md) and [Phase 2 Auth setup](docs/PHASE_2_AUTH_SETUP.md).
 
 ## Requirements and setup
 - Node.js 20+
