@@ -342,7 +342,7 @@ Example:
 - **Purpose:** List profiles following the specified member.
 - **Authentication:** Public.
 - **How it works:** Reads follower relationships newest first, then resolves the public profile projection for each follower.
-- **Path/query parameters:** `profileId` UUID; optional `limit` (1–50, default 20) and `cursor` (max 256 chars). The shared query DTO also accepts `q`, `category`, `tag`, and `authorId`, but these filters are not applied by this handler.
+- **Path/query parameters:** `profileId` UUID; optional `limit` (1–50, default 20) and `cursor` (max 256 chars). The shared query DTO also accepts `category`, `tag`, and `authorId`, but these filters are not applied by this handler.
 - **Success:** `200`, paginated `data` entries containing relationship IDs/timestamps and a `profile` object (public fields).
 - **Errors:** `400` invalid UUID/cursor/database failure.
 - **Validation/business rules:** The profile's email/phone are not included.
