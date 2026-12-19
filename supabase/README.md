@@ -13,9 +13,10 @@ Database tests use pgTAP and run against the local Supabase database after all m
 
 ```powershell
 npx supabase start
+npx supabase db reset
 npx supabase test db
 ```
 
 The Community moderation suite at `tests/database/community_moderation_audit.test.sql` verifies caller-scoped owner soft deletion, cross-owner denial, admin moderation/audit creation, browser-role audit isolation, and trigger-enforced audit immutability. Each test runs in a transaction and rolls back its fixtures and temporary privilege changes.
 
-Do not point this suite at a production project. It is intended for the disposable local Supabase database.
+`npx supabase db reset` recreates the local database from the committed migrations and seed; it removes existing local database data. Do not point this workflow at a production project. Use only the disposable local Supabase database.
