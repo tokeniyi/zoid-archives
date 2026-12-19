@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(16);
 
 -- Auth user inserts fire handle_new_auth_user(), creating member profiles.
 insert into auth.users (id, email, email_confirmed_at)
@@ -61,6 +61,30 @@ select is(
   'deleted',
   'Owner deletion persists the deleted status'
 );
+
+set local role authenticated;
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select is(
+  (select count(*) from public.posts where id = '20000000-0000-4000-8000-000000000001'),
+  1::bigint,
+  'The owner can read their own soft-deleted post'
+);
+
+reset role;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}';
+
+select is(
+  (select count(*) from public.posts where id = '20000000-0000-4000-8000-000000000001'),
+  0::bigint,
+  'Another member cannot read the owner-only deleted post'
+);
+
+reset role;
 
 -- A different authenticated member cannot change another member's post.
 set local role authenticated;
