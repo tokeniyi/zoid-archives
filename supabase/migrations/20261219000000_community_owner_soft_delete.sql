@@ -18,3 +18,11 @@ create policy "authors can soft delete own Community posts"
     and status = 'deleted'
     and deleted_at is not null
   );
+
+-- Owners need to be able to read their own deleted row so the caller-scoped
+-- UPDATE ... RETURNING response can be confirmed without making it public.
+create policy "authors can read their own Community posts"
+  on public.posts
+  for select
+  to authenticated
+  using ((select auth.uid()) = author_id);
