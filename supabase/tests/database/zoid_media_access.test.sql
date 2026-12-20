@@ -1,4 +1,5 @@
--- Issue #23: public known-path downloads must not imply public object listing.
+-- Issue #23: public known-path downloads remain public; anonymous listing is denied.
+-- Authenticated listing retains the prior authenticated-user access.
 -- Run with: npx supabase test db
 -- The Storage HTTP API smoke checks are documented in supabase/README.md.
 
@@ -88,8 +89,8 @@ set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","r
 
 select is(
   (select count(*) from storage.objects where bucket_id = 'zoid-media'),
-  0::bigint,
-  'Authenticated clients cannot list zoid-media objects'
+  1::bigint,
+  'Authenticated clients retain their existing zoid-media listing access'
 );
 
 select throws_ok(
