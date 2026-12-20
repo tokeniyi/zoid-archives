@@ -16,7 +16,17 @@ Approved target design for ZOID Community, Archives and Events. Implemented sche
 
 ### Sport category contract
 
-No category lookup table is used. Both content domains enforce the fixed stored values `football`, `basketball`, `baseball` and `track` with DTO validation and database CHECK constraints. `general` is query-only. Frontend presentation groups map `ZOID SPORTS` to `football`/`baseball`, `ZOID TRACK` to `track`, and `ZOID COURT` to `basketball`; these labels are never persisted.
+No active category lookup table is used. Both content domains enforce the fixed stored values `football`, `basketball`, `baseball` and `track` with DTO validation and database CHECK constraints. `general` is query-only. Frontend presentation groups map `ZOID SPORTS` to `football`/`baseball`, `ZOID TRACK` to `track`, and `ZOID COURT` to `basketball`; these labels are never persisted.
+
+#### Retained legacy table: `public.sport_categories`
+
+`public.sport_categories` is a deprecated legacy artifact retained in the migration chain for initial-rollout and migration compatibility. It is not part of the application data model, is not a source of category values, and must not be queried or referenced by application code.
+
+The historical migration `20261217030000_phase_4_review_fixes.sql` introduced the catalogue and temporarily connected the content tables to it. The subsequent migration `20261217050000_phase_4_recovery_hardening.sql` deliberately removed those foreign-key dependencies, removed the catalogue's public-read policy, and revoked all privileges from `public`, `anon`, `authenticated` and `service_role`. The table is therefore retained but inaccessible to application roles; it is not an active or supported API surface.
+
+The fixed category contract is enforced independently by CHECK constraints on `public.posts.category` and `public.archive_stories.category`, and by NestJS DTO validation on create/update inputs. The legacy catalogue does not enforce or supply those values.
+
+Do not restore grants, RLS policies, foreign-key dependencies, endpoints or other application dependencies on `public.sport_categories`. Do not drop or destructively alter the retained table as part of routine rollout work. Any future removal requires a separate, explicitly reviewed migration and rollout decision.
 
 ### Identity and roles
 
