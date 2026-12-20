@@ -81,13 +81,18 @@ describe('PostsService', () => {
     });
     const eq = jest.fn().mockReturnValue({ maybeSingle });
     const select = jest.fn().mockReturnValue({ eq });
-    const from = jest.fn().mockReturnValue({ select });
+    const update = jest.fn();
+    const from = jest.fn().mockReturnValue({ select, update });
     const rpc = jest.fn().mockResolvedValue({ error: null });
     supabase.admin = { from, rpc };
 
     await expect(service.deletePost(admin, '22222222-2222-4222-8222-222222222222'))
       .resolves.toEqual({ data: { id: '22222222-2222-4222-8222-222222222222', deleted: true } });
 
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith('posts');
+    expect(update).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith('moderate_content', {
       p_admin_id: admin.id,
       p_target_type: 'post',
@@ -95,7 +100,6 @@ describe('PostsService', () => {
       p_action: 'remove',
       p_reason: 'Admin deleted Community post',
     });
-    expect(from).not.toHaveBeenCalledWith('posts');
   });
 
   it('soft-deletes an owned post through the caller client, never the service-role client', async () => {
@@ -144,5 +148,4 @@ describe('PostsService', () => {
     await expect(service.deletePost(user, postId)).rejects.toBeInstanceOf(ForbiddenException);
     expect(supabase.admin.from).not.toHaveBeenCalled();
   });
-
 });
