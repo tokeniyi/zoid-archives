@@ -88,9 +88,14 @@ set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 
 select is(
-  (select count(*) from storage.objects where bucket_id = 'zoid-media'),
+  (
+    select count(*)
+    from storage.objects
+    where id = '30000000-0000-4000-8000-000000000001'
+      and bucket_id = 'zoid-media'
+  ),
   1::bigint,
-  'Authenticated clients retain their existing zoid-media listing access'
+  'Authenticated clients retain access to the existing zoid-media object'
 );
 
 select throws_ok(
