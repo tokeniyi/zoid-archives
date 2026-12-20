@@ -23,4 +23,6 @@ The Storage access suite at `tests/database/zoid_media_access.test.sql` verifies
 
 The pgTAP suite verifies database policy behavior. Also smoke-test the local Storage HTTP API after `npx supabase start` and `npx supabase db reset`: fetch a known public object URL as an anonymous client (must succeed), attempt `storage.from('zoid-media').list()` as an anonymous client (must be denied or return no objects) and as an authenticated client (must retain listing access), and create/use a signed upload through the API. GitHub Actions currently runs the NestJS build and Jest tests; it does not run this local Storage/pgTAP workflow.
 
+The public-download check above covers the untransformed public object URL. Supabase image-transformation requests still require a matching `storage.objects` SELECT policy; anonymous transformed-image requests are not covered by this policy change and must be tested separately if the frontend uses transformations.
+
 `npx supabase db reset` recreates the local database from the committed migrations and seed; it removes existing local database data. Do not point this workflow at a production project. Use only the disposable local Supabase database.
