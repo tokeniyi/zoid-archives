@@ -94,12 +94,25 @@ export class PostsService {
     if (post.author_id !== user.id && user.role !== 'admin') {
       throw new ForbiddenException('You can only delete your own Community posts.');
     }
-    // Soft deletion changes protected status columns, so use the privileged client
-    // only after the caller's verified identity and ownership/admin permission are checked.
-    const { error } = await this.supabase.admin.from('posts')
-      .update({ status: 'deleted', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('id', postId);
-    if (error) throw new BadRequestException('Unable to delete Community post.');
+
+    if (user.role === 'admin') {
+      const { error } = await this.supabase.admin.rpc('moderate_content', {
+        p_admin_id: user.id,
+        p_target_type: 'post',
+        p_target_id: postId,
+        p_action: 'remove',
+        p_reason: 'Admin deleted Community post',
+      });
+      if (error) throw new BadRequestException('Unable to delete Community post.');
+    } else {
+      const now = new Date().toISOString();
+      const { data, error } = await this.supabase.createUserClient(user.accessToken).from('posts')
+        .update({ status: 'deleted', deleted_at: now, updated_at: now })
+        .eq('id', postId).eq('author_id', user.id).eq('status', 'published').is('deleted_at', null)
+        .select('id').maybeSingle();
+      if (error) throw new BadRequestException('Unable to delete Community post.');
+      if (!data) throw new NotFoundException('Community post is no longer available.');
+    }
     return { data: { id: postId, deleted: true } };
   }
 
