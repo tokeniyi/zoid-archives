@@ -57,7 +57,7 @@ Verify visitors can browse both event types but cannot RSVP; non-admin cannot ma
 
 ## Phase 6 — Contact and uploads
 
-Public contact intake with validation and PostgreSQL-enforced rate limiting; admin-only enquiry listing/status management; public-read `zoid-media` bucket and path-bound signed uploads.
+Public contact intake with validation and PostgreSQL-enforced rate limiting; admin-only enquiry listing/status management; public `zoid-media` downloads by known object path, denied object listing, and path-bound signed uploads.
 
 Approved Contact rules:
 - Required `name` (2–100 characters), `email` (valid email, max 254), `topic` (2–120) and `message` (10–5,000).
