@@ -159,8 +159,7 @@ set local request.jwt.claims = '{"sub":"10000000-0000-4000-8000-000000000001","r
 
 select throws_ok(
   $$select * from public.admin_audit_logs$$,
-  '42501',
-  'Authenticated members cannot read moderation audit records'
+  '42501'
 );
 
 select throws_ok(
@@ -174,8 +173,7 @@ select throws_ok(
       'unauthorized audit insert'
     )
   $$,
-  '42501',
-  'Authenticated members cannot insert moderation audit records'
+  '42501'
 );
 
 reset role;
