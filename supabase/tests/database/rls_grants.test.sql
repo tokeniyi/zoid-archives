@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 select is(
   (
@@ -178,6 +178,27 @@ select is((select count(*) from public.archive_bookmarks),
   1::bigint, 'A member can read only their own Archive bookmarks');
 select is((select count(*) from public.archive_reads),
   1::bigint, 'A member can read only their own Archive reading history');
+select lives_ok(
+  $query$insert into public.content_reports (reporter_id, target_type, target_id, reason)
+    values (
+      '41000000-0000-4000-8000-000000000001',
+      'post',
+      '42000000-0000-4000-8000-000000000002',
+      'spam'
+    )
+    returning id$query$,
+  'A member can submit a report and receive its generated identifier'
+);
+select throws_ok(
+  $query$insert into public.content_reports (reporter_id, target_type, target_id, reason)
+    values (
+      '41000000-0000-4000-8000-000000000002',
+      'post',
+      '42000000-0000-4000-8000-000000000002',
+      'spam'
+    )$query$,
+  '42501'
+);
 select ok(
   has_column_privilege('authenticated', 'public.content_reports', 'id', 'select')
   and not has_table_privilege('authenticated', 'public.content_reports', 'select')
@@ -186,7 +207,10 @@ select ok(
   and not has_column_privilege('authenticated', 'public.content_reports', 'status', 'select')
   and not has_column_privilege('authenticated', 'public.content_reports', 'reviewed_by', 'select')
   and not has_column_privilege('authenticated', 'public.content_reports', 'reviewed_at', 'select')
-  and not has_column_privilege('authenticated', 'public.content_reports', 'resolution_note', 'select'),
+  and not has_column_privilege('authenticated', 'public.content_reports', 'resolution_note', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'reporter_id', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'target_type', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'target_id', 'select'),
   'Members can read report identifiers only, not report details'
 );
 select throws_ok(
