@@ -55,7 +55,7 @@ In particular:
 - Local email is captured by the local SMTP testing service; external SMTP is disabled in the local configuration. Captured messages are for development and are not delivered to real inboxes.
 - The local configuration enables email confirmations and sets an eight-character minimum password length. These are local values, not approved production policy.
 - Local CAPTCHA is disabled. This is not a production security decision.
-- The local Storage configuration declares `zoid-media` as public with a 5 MiB limit and JPEG, PNG and WebP MIME types. It also declares a separate private `images` bucket. These declarations describe the local stack only.
+- The local Storage configuration declares only the API's `zoid-media` bucket as public, with a 5 MiB limit and JPEG, PNG and WebP MIME types. No local object seed directory is configured. These settings describe the local stack only.
 
 Do not copy these values wholesale into the hosted project. Configure each environment deliberately and verify it independently.
 
@@ -99,7 +99,7 @@ The API contract expects the hosted project to provide a public `zoid-media` buc
 - The API generates object paths under the `posts/`, `archives/` and `events/` prefixes and issues path-bound signed upload URLs. Browser-role direct writes must remain denied.
 - The service-role key is server-only and must never be returned to the browser.
 
-These are the application's production bucket expectations, not evidence that the hosted bucket or its policies currently match them. The local `images` bucket is private and is not a substitute for the API's `zoid-media` bucket. Before release, inspect the hosted bucket's public/private setting, size/MIME restrictions and `storage.objects` policies, and reconcile them with the migrations and API contract. Do not change the hosted bucket based solely on the local CLI config.
+These are the application's production bucket expectations, not evidence that the hosted bucket or its policies currently match them. Before release, inspect the hosted bucket's public/private setting, size/MIME restrictions and `storage.objects` policies, and reconcile them with the migrations and API contract. Do not change the hosted bucket based solely on the local CLI config.
 
 ## Hosted project verification record
 

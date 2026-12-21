@@ -134,19 +134,13 @@
     // Phase 6 limits uploads to 5 MiB and the bucket-specific allowlist below.
     "file_size_limit": "5MiB",
 
-    // Uncomment to configure local storage buckets
+    // Local bucket configuration mirrors the API's single upload bucket.
+    // No objects_path is configured because this project has no local object seed files.
     "buckets": {
-      "images": {
-        "public": false,
-        "file_size_limit": "5MiB",
-        "allowed_mime_types": ["image/png", "image/jpeg"],
-        "objects_path": "./images"
-      },
       "zoid-media": {
         "public": true,
         "file_size_limit": "5MiB",
-        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
-        "objects_path": "./zoid-media"
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"]
       }
     },
 

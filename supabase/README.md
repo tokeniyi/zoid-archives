@@ -6,10 +6,9 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 [Supabase](https://supabase.com) is an open source Postgres development platform.
 
-
 ## Database integration tests
 
-Database tests use pgTAP and run against the local Supabase database after all migrations have been applied:
+Database tests use pgTAP and run against a clean local Supabase database after the complete committed migration chain has been applied:
 
 ```powershell
 npx supabase start
@@ -17,12 +16,20 @@ npx supabase db reset
 npx supabase test db
 ```
 
-The Community moderation suite at `tests/database/community_moderation_audit.test.sql` verifies caller-scoped owner soft deletion, cross-owner denial, admin moderation/audit creation, browser-role audit isolation, and trigger-enforced audit immutability. Each test runs in a transaction and rolls back its fixtures and temporary privilege changes.
+To run the Storage HTTP integration checks locally after starting Supabase, load the ephemeral local connection values and run:
 
-The Storage access suite at `tests/database/zoid_media_access.test.sql` verifies that `zoid-media` remains public, anonymous clients cannot enumerate its objects, authenticated clients retain listing access, and browser roles cannot write, update or delete objects. Each pgTAP test runs in a transaction and rolls back its fixtures and temporary privilege changes.
+```bash
+eval "$(npx supabase status -o env)"
+SUPABASE_URL="$API_URL" \
+SUPABASE_ANON_KEY="$ANON_KEY" \
+SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+  node scripts/storage-integration.mjs
+```
 
-The pgTAP suite verifies database policy behavior. Also smoke-test the local Storage HTTP API after `npx supabase start` and `npx supabase db reset`: fetch a known public object URL as an anonymous client (must succeed), attempt `storage.from('zoid-media').list()` as an anonymous client (must be denied or return no objects) and as an authenticated client (must retain listing access), and create/use a signed upload through the API. GitHub Actions currently runs the NestJS build and Jest tests; it does not run this local Storage/pgTAP workflow.
+The suite verifies effective PostgreSQL RLS and grants, including profile privacy, cross-user Community and Archive isolation, private interactions, report access, event/RSVP access, administrator-only contact access, privileged RPC authorization, moderation audit creation and audit immutability. The Storage pgTAP suite verifies public-bucket configuration, anonymous listing denial, authenticated object access and browser-role write denial. A separate HTTP integration script exercises the actual local Storage API: direct anonymous upload denial, service-issued signed upload, public known-path download and anonymous listing denial.
 
-The public-download check above covers the untransformed public object URL. Supabase image-transformation requests still require a matching `storage.objects` SELECT policy; anonymous transformed-image requests are not covered by this policy change and must be tested separately if the frontend uses transformations.
+Each pgTAP file runs in a transaction and rolls back its fixtures and temporary privilege changes. `npx supabase db reset` recreates the local database from the committed migrations. Seed execution is disabled until an intentional, reviewed dataset is approved; no editorial records or Auth users are created by reset. The reset command removes existing local database data. Never point this workflow at a production project.
 
-`npx supabase db reset` recreates the local database from the committed migrations. Seed execution is disabled until an intentional, reviewed dataset is approved; no editorial records or Auth users are created by reset. The command removes existing local database data. Do not point this workflow at a production project. Use only the disposable local Supabase database.
+GitHub Actions runs the NestJS build and Jest unit tests, then starts a disposable local Supabase stack, resets it from the migration chain, runs the pgTAP suite and executes `scripts/storage-integration.mjs` against the local Storage HTTP API. The HTTP test obtains the ephemeral local API URL and keys from `supabase status`; no hosted-project credentials or production secrets are required.
+
+The Storage pgTAP suite validates database policy enforcement. The HTTP integration script additionally verifies that an anonymous direct upload is rejected, a service-issued path-bound signed upload succeeds, the resulting object can be downloaded by its known public path, and anonymous listing does not reveal it. These checks run against disposable local Supabase; they do not claim to verify hosted-project configuration.

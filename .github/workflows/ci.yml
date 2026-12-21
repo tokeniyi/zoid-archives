@@ -13,6 +13,7 @@ jobs:
   build-and-test:
     name: Build and test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -29,5 +30,27 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Test
+      - name: Unit tests
         run: npm test -- --runInBand
+
+      - name: Start local Supabase
+        run: npx supabase start
+
+      - name: Reset local database and apply all migrations
+        run: npx supabase db reset
+
+      - name: Run PostgreSQL integration tests
+        run: npx supabase test db
+
+      - name: Run Storage HTTP integration tests
+        shell: bash
+        run: |
+          eval "$(npx supabase status -o env)"
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            node scripts/storage-integration.mjs
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx supabase stop --no-backup

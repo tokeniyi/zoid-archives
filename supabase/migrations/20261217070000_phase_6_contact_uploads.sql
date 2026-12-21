@@ -119,10 +119,9 @@ revoke all on function public.update_contact_message_status(uuid, uuid, text) fr
 grant execute on function public.submit_contact_message(text, text, text, text, text) to service_role;
 grant execute on function public.update_contact_message_status(uuid, uuid, text) to service_role;
 
--- Public reads are intentional. No browser role receives INSERT/UPDATE/DELETE policies:
--- writes are possible only with server-issued, path-bound signed upload tokens.
-alter table storage.objects enable row level security;
-
+-- Supabase Storage owns and manages RLS on storage.objects. Do not alter its
+-- table-level RLS setting here; this migration only configures the bucket and
+-- its policies. Storage's existing RLS enforcement is covered by pgTAP tests.
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
 values ('zoid-media', 'zoid-media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set
