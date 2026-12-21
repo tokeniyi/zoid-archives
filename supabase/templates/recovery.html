@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>Reset your Zoid password</title>
+  <style>
+    @media screen and (max-width: 480px) {
+      .shell { padding: 24px 12px !important; }
+      .card-pad { padding: 30px 22px !important; }
+      .message-copy { font-size: 14px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#090909;color:#f2f0eb;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Use this link to reset the password for your Zoid account.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#090909" style="width:100%;background-color:#090909;">
+    <tr>
+      <td align="center" class="shell" style="padding:56px 20px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#141414" style="width:100%;max-width:480px;background-color:#141414;border:1px solid #343330;border-collapse:collapse;">
+          <tr>
+            <td height="3" bgcolor="#b30d0d" style="height:3px;line-height:3px;font-size:0;background-color:#b30d0d;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td class="card-pad" style="padding:38px 36px 34px;">
+              <p style="margin:0 0 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.2;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#f2f0eb;"><span style="color:#b30d0d;">Z</span>OID</p>
+              <p style="margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#b8b5ae;">Account access</p>
+              <h1 style="margin:0 0 18px;font-family:Impact,'Arial Narrow',Arial,Helvetica,sans-serif;font-size:36px;line-height:1.02;font-weight:400;letter-spacing:.3px;text-transform:uppercase;color:#f2f0eb;">Reset your password</h1>
+              <p class="message-copy" style="margin:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#c8c5bf;">We received a request to reset the password for your Zoid account.</p>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="#b30d0d" style="background-color:#b30d0d;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 22px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;text-decoration:none;">Reset password</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:28px 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#b8b5ae;">Button not working? Copy this link into your browser:</p>
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;word-break:break-all;">
+                <a href="{{ .ConfirmationURL }}" style="color:#f2f0eb;text-decoration:underline;">{{ .ConfirmationURL }}</a>
+              </p>
+              <p style="margin:28px 0 0;padding-top:18px;border-top:1px solid #343330;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#b8b5ae;">If you did not ask for this, you can ignore this message. Your password stays the same.</p>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;letter-spacing:.2px;color:#9a9994;text-align:center;">This is an automated account message from Zoid. Please do not reply.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -72,6 +72,8 @@ Complete and review the following against the **production frontend origin and h
 
 ### Email delivery and templates
 
+The repository uses dedicated branded templates for signup confirmation and password recovery. See [Supabase Auth email templates](AUTH_EMAIL_TEMPLATES.md) for the local configuration, template variables, hosted-dashboard setup and verification checklist.
+
 - Configure a real production email delivery provider/SMTP service in the hosted project's Auth settings. Local SMTP capture is not production email delivery.
 - Verify the SMTP host, port, username, sender address/name, TLS requirements and provider credentials in the hosted dashboard/secret configuration. Do not commit credentials.
 - Confirm that signup confirmation and password-reset messages are delivered to real inboxes and that their links return to the intended production frontend routes.
