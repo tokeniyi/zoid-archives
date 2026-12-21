@@ -276,6 +276,19 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
+      // Branded signup confirmation and password-recovery templates.
+      // Paths are relative to the repository root for auth.email.template entries.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your ZOID Archives account",
+          "content_path": "supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your ZOID Archives password",
+          "content_path": "supabase/templates/recovery.html"
+        }
+      },
+
       // External SMTP is disabled locally; Auth emails are captured by local_smtp above.
       "smtp": {
         "enabled": false
