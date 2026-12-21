@@ -150,8 +150,8 @@ select is((select count(*) from public.archive_stories where status = 'published
 select is((select count(*) from public.events),
   1::bigint, 'Anonymous users can read published events but not drafts');
 select throws_ok(
-  $$select phone from public.profiles where id = '41000000-0000-4000-8000-000000000001'$$,
-  '42501', 'Anonymous users cannot select private profile fields'
+  $select phone from public.profiles where id = '41000000-0000-4000-8000-000000000001'$,
+  '42501'
 );
 
 reset role;
@@ -178,37 +178,37 @@ select is((select count(*) from public.archive_bookmarks),
   1::bigint, 'A member can read only their own Archive bookmarks');
 select is((select count(*) from public.archive_reads),
   1::bigint, 'A member can read only their own Archive reading history');
-select throws_ok($$select * from public.content_reports$$,
-  '42501', 'Browser members cannot read report details');
+select throws_ok(
+  $select reason, details, status from public.content_reports$,
+  '42501'
+);
 select is((select count(*) from public.event_rsvps),
   1::bigint, 'A member can read only their own event RSVP');
 select is((select count(*) from public.contact_messages),
   0::bigint, 'An ordinary member cannot read administrator contact enquiries');
 select throws_ok(
-  $$insert into public.posts (author_id, content, category)
-    values ('41000000-0000-4000-8000-000000000002', 'Spoofed author post', 'football')$$,
-  '42501', 'A member cannot create a post as another user'
+  $insert into public.posts (author_id, content, category)
+    values ('41000000-0000-4000-8000-000000000002', 'Spoofed author post', 'football')$,
+  '42501'
 );
-select is(
-  (
-    with changed as (
-      update public.posts set content = 'Cross-user modification'
-      where id = '42000000-0000-4000-8000-000000000002'
-      returning id
-    )
-    select count(*) from changed
-  ),
-  0::bigint, 'A member cannot update another member’s post'
-);
+update public.posts
+set content = 'Cross-user modification'
+where id = '42000000-0000-4000-8000-000000000002';
 select throws_ok(
   $$select public.moderate_content(
       '41000000-0000-4000-8000-000000000003',
       'post', '42000000-0000-4000-8000-000000000001', 'remove', 'unauthorized'
     )$$,
-  '42501', 'Authenticated members cannot execute the privileged moderation RPC'
+  '42501'
 );
 
 reset role;
+
+select is(
+  (select content from public.posts where id = '42000000-0000-4000-8000-000000000002'),
+  'Published other post for RLS tests',
+  'A member cannot update another member’s post'
+);
 
 set local role service_role;
 
@@ -217,7 +217,7 @@ select throws_ok(
       '41000000-0000-4000-8000-000000000002',
       'post', '42000000-0000-4000-8000-000000000001', 'remove', 'non-admin identity'
     )$$,
-  '42501', 'The moderation RPC rejects a service-role call carrying a non-admin identity'
+  '42501'
 );
 select lives_ok(
   $$select public.moderate_content(
