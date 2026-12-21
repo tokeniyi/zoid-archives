@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(29);
 
 select is(
   (
@@ -178,6 +178,17 @@ select is((select count(*) from public.archive_bookmarks),
   1::bigint, 'A member can read only their own Archive bookmarks');
 select is((select count(*) from public.archive_reads),
   1::bigint, 'A member can read only their own Archive reading history');
+select ok(
+  has_column_privilege('authenticated', 'public.content_reports', 'id', 'select')
+  and not has_table_privilege('authenticated', 'public.content_reports', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'reason', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'details', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'status', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'reviewed_by', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'reviewed_at', 'select')
+  and not has_column_privilege('authenticated', 'public.content_reports', 'resolution_note', 'select'),
+  'Members can read report identifiers only, not report details'
+);
 select throws_ok(
   $query$select reason, details, status from public.content_reports$query$,
   '42501'
