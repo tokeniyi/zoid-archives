@@ -59,7 +59,7 @@ where id = '30000000-0000-4000-8000-000000000001';
 
 select throws_ok(
   $$delete from storage.objects where id = '30000000-0000-4000-8000-000000000001'$$,
-  'P0001'
+  '42501'
 );
 
 reset role;
@@ -99,7 +99,7 @@ where id = '30000000-0000-4000-8000-000000000001';
 
 select throws_ok(
   $$delete from storage.objects where id = '30000000-0000-4000-8000-000000000001'$$,
-  'P0001'
+  '42501'
 );
 
 reset role;
