@@ -1,6 +1,6 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+This directory holds the local configuration for your Supabase project, along with its migrations and functions. Local database seeding is currently disabled because no reviewed seed dataset has been approved. If seed data is introduced later, add an intentional, deterministic SQL file and update `db.seed` in `config.jsonc` to reference it. Commit project configuration and migrations, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
 
 Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
 
@@ -25,4 +25,4 @@ The pgTAP suite verifies database policy behavior. Also smoke-test the local Sto
 
 The public-download check above covers the untransformed public object URL. Supabase image-transformation requests still require a matching `storage.objects` SELECT policy; anonymous transformed-image requests are not covered by this policy change and must be tested separately if the frontend uses transformations.
 
-`npx supabase db reset` recreates the local database from the committed migrations and seed; it removes existing local database data. Do not point this workflow at a production project. Use only the disposable local Supabase database.
+`npx supabase db reset` recreates the local database from the committed migrations. Seed execution is disabled until an intentional, reviewed dataset is approved; no editorial records or Auth users are created by reset. The command removes existing local database data. Do not point this workflow at a production project. Use only the disposable local Supabase database.
