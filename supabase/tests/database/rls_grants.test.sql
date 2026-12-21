@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(33);
 
 select is(
   (
@@ -188,6 +188,16 @@ select lives_ok(
     )
     returning id$query$,
   'A member can submit a report and receive its generated identifier'
+);
+select is(
+  (select count(*) from public.content_reports),
+  2::bigint,
+  'A member can read only their own report identifiers'
+);
+select is(
+  (select count(*) from public.content_reports where reporter_id = '41000000-0000-4000-8000-000000000002'),
+  0::bigint,
+  'A member cannot read another member report identifier'
 );
 select throws_ok(
   $query$insert into public.content_reports (reporter_id, target_type, target_id, reason)
