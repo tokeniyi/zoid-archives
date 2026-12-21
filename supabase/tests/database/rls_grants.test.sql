@@ -110,10 +110,15 @@ values
   ('43000000-0000-4000-8000-000000000001', '41000000-0000-4000-8000-000000000002');
 
 insert into public.content_reports (id, reporter_id, target_type, target_id, reason)
-values (
-  '44000000-0000-4000-8000-000000000001', '41000000-0000-4000-8000-000000000001',
-  'post', '42000000-0000-4000-8000-000000000002', 'spam'
-);
+values
+  (
+    '44000000-0000-4000-8000-000000000001', '41000000-0000-4000-8000-000000000001',
+    'post', '42000000-0000-4000-8000-000000000002', 'spam'
+  ),
+  (
+    '44000000-0000-4000-8000-000000000002', '41000000-0000-4000-8000-000000000002',
+    'post', '42000000-0000-4000-8000-000000000001', 'spam'
+  );
 
 insert into public.events (
   id, title, description, starts_at, ends_at, timezone, location, division,
@@ -190,12 +195,12 @@ select lives_ok(
   'A member can submit a report and receive its generated identifier'
 );
 select is(
-  (select count(*) from public.content_reports),
+  (select count(id) from public.content_reports),
   2::bigint,
   'A member can read only their own report identifiers'
 );
 select is(
-  (select count(*) from public.content_reports where reporter_id = '41000000-0000-4000-8000-000000000002'),
+  (select count(id) from public.content_reports where id = '44000000-0000-4000-8000-000000000002'),
   0::bigint,
   'A member cannot read another member report identifier'
 );
