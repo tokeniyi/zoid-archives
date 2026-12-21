@@ -50,38 +50,28 @@ select throws_ok(
     insert into storage.objects (bucket_id, name)
     values ('zoid-media', 'posts/fixture/anonymous-write.webp')
   $$,
-  '42501',
-  'Anonymous clients cannot insert Storage objects'
+  '42501'
 );
 
-select is(
-  (
-    with changed as (
-      update storage.objects
-      set name = 'posts/fixture/anonymous-update.webp'
-      where id = '30000000-0000-4000-8000-000000000001'
-      returning id
-    )
-    select count(*) from changed
-  ),
-  0::bigint,
-  'Anonymous clients cannot update Storage objects'
-);
+update storage.objects
+set name = 'posts/fixture/anonymous-update.webp'
+where id = '30000000-0000-4000-8000-000000000001';
 
-select is(
-  (
-    with removed as (
-      delete from storage.objects
-      where id = '30000000-0000-4000-8000-000000000001'
-      returning id
-    )
-    select count(*) from removed
-  ),
-  0::bigint,
-  'Anonymous clients cannot delete Storage objects'
-);
+delete from storage.objects
+where id = '30000000-0000-4000-8000-000000000001';
 
 reset role;
+
+select is(
+  (select name from storage.objects where id = '30000000-0000-4000-8000-000000000001'),
+  'posts/fixture/public-known-path.webp',
+  'Anonymous clients cannot update Storage objects'
+);
+select is(
+  (select count(*) from storage.objects where id = '30000000-0000-4000-8000-000000000001'),
+  1::bigint,
+  'Anonymous clients cannot delete Storage objects'
+);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
@@ -103,38 +93,28 @@ select throws_ok(
     insert into storage.objects (bucket_id, name)
     values ('zoid-media', 'posts/fixture/authenticated-write.webp')
   $$,
-  '42501',
-  'Authenticated clients cannot insert Storage objects'
+  '42501'
 );
 
-select is(
-  (
-    with changed as (
-      update storage.objects
-      set name = 'posts/fixture/authenticated-update.webp'
-      where id = '30000000-0000-4000-8000-000000000001'
-      returning id
-    )
-    select count(*) from changed
-  ),
-  0::bigint,
-  'Authenticated clients cannot update Storage objects'
-);
+update storage.objects
+set name = 'posts/fixture/authenticated-update.webp'
+where id = '30000000-0000-4000-8000-000000000001';
 
-select is(
-  (
-    with removed as (
-      delete from storage.objects
-      where id = '30000000-0000-4000-8000-000000000001'
-      returning id
-    )
-    select count(*) from removed
-  ),
-  0::bigint,
-  'Authenticated clients cannot delete Storage objects'
-);
+delete from storage.objects
+where id = '30000000-0000-4000-8000-000000000001';
 
 reset role;
+
+select is(
+  (select name from storage.objects where id = '30000000-0000-4000-8000-000000000001'),
+  'posts/fixture/public-known-path.webp',
+  'Authenticated clients cannot update Storage objects'
+);
+select is(
+  (select count(*) from storage.objects where id = '30000000-0000-4000-8000-000000000001'),
+  1::bigint,
+  'Authenticated clients cannot delete Storage objects'
+);
 
 select * from finish();
 
