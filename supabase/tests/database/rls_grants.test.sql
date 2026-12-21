@@ -150,7 +150,7 @@ select is((select count(*) from public.archive_stories where status = 'published
 select is((select count(*) from public.events),
   1::bigint, 'Anonymous users can read published events but not drafts');
 select throws_ok(
-  $select phone from public.profiles where id = '41000000-0000-4000-8000-000000000001'$,
+  $query$select phone from public.profiles where id = '41000000-0000-4000-8000-000000000001'$query$,
   '42501'
 );
 
@@ -179,7 +179,7 @@ select is((select count(*) from public.archive_bookmarks),
 select is((select count(*) from public.archive_reads),
   1::bigint, 'A member can read only their own Archive reading history');
 select throws_ok(
-  $select reason, details, status from public.content_reports$,
+  $query$select reason, details, status from public.content_reports$query$,
   '42501'
 );
 select is((select count(*) from public.event_rsvps),
@@ -187,8 +187,8 @@ select is((select count(*) from public.event_rsvps),
 select is((select count(*) from public.contact_messages),
   0::bigint, 'An ordinary member cannot read administrator contact enquiries');
 select throws_ok(
-  $insert into public.posts (author_id, content, category)
-    values ('41000000-0000-4000-8000-000000000002', 'Spoofed author post', 'football')$,
+  $query$insert into public.posts (author_id, content, category)
+    values ('41000000-0000-4000-8000-000000000002', 'Spoofed author post', 'football')$query$,
   '42501'
 );
 update public.posts
