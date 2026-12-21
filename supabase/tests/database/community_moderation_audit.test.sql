@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(14);
 
 -- Auth user inserts fire handle_new_auth_user(), creating member profiles.
 insert into auth.users (id, email, email_confirmed_at)
