@@ -3,57 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <title>Confirm your email</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>Confirm your ZOID account</title>
+  <style>
+    @media screen and (max-width: 600px) {
+      .email-shell { padding: 20px 12px !important; }
+      .email-card { width: 100% !important; }
+      .content-pad { padding-left: 24px !important; padding-right: 24px !important; }
+      .brand-pad { padding-left: 24px !important; padding-right: 24px !important; }
+      .headline { font-size: 38px !important; }
+      .cta { display: block !important; text-align: center !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#17202b;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    Confirm your email address to finish creating your ZOID Archives account.
+<body style="margin:0;padding:0;background-color:#090909;color:#f2f0eb;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
+    Confirm your email address and complete your ZOID account setup.
   </div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f5f7;padding:36px 16px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#090909" style="width:100%;background-color:#090909;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e7e9ed;border-radius:14px;overflow:hidden;">
+      <td align="center" class="email-shell" style="padding:48px 18px;">
+        <table role="presentation" class="email-card" width="560" cellspacing="0" cellpadding="0" border="0" bgcolor="#121212" style="width:100%;max-width:560px;background-color:#121212;border:1px solid #292929;">
           <tr>
-            <td style="padding:28px 36px 18px;border-bottom:1px solid #edf0f2;">
-              <div style="font-size:13px;letter-spacing:1.4px;font-weight:700;color:#475467;text-transform:uppercase;">ZOID ARCHIVES</div>
-            </td>
+            <td height="4" bgcolor="#b30d0d" style="height:4px;line-height:4px;font-size:0;background-color:#b30d0d;">&nbsp;</td>
           </tr>
           <tr>
-            <td style="padding:34px 36px 12px;">
-              <p style="margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#667085;">Email verification</p>
-              <h1 style="margin:0 0 16px;font-size:28px;line-height:1.25;letter-spacing:-.6px;color:#17202b;">Confirm your email address</h1>
-              <p style="margin:0 0 24px;font-size:16px;line-height:1.65;color:#475467;">
-                Thanks for creating a ZOID Archives account. Confirm your email address to complete signup.
-              </p>
+            <td class="brand-pad" style="padding:30px 38px 24px;border-bottom:1px solid #292929;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="center" bgcolor="#202833" style="border-radius:8px;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">Confirm email address</a>
+                  <td width="34" height="34" align="center" valign="middle" bgcolor="#090909" style="width:34px;height:34px;background-color:#090909;border:1px solid #3a3a3a;">
+                    <span style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:34px;font-weight:800;color:#ffffff;">Z</span>
+                  </td>
+                  <td style="padding-left:12px;">
+                    <p style="margin:0;font-size:17px;line-height:1;font-weight:800;letter-spacing:3px;color:#f2f0eb;">ZOID</p>
+                    <p style="margin:5px 0 0;font-size:8px;line-height:1;letter-spacing:2px;color:#b30d0d;text-transform:uppercase;">Archives / Community</p>
                   </td>
                 </tr>
               </table>
-              <p style="margin:28px 0 8px;font-size:12px;line-height:1.6;color:#98a2b3;">
-                If the button does not work, copy and paste this link into your browser:
+            </td>
+          </tr>
+          <tr>
+            <td class="content-pad" style="padding:42px 38px 38px;">
+              <p style="margin:0 0 18px;font-size:10px;line-height:1.4;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#b30d0d;">Account access / 01</p>
+              <h1 class="headline" style="margin:0 0 20px;font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:46px;line-height:.98;font-weight:400;letter-spacing:-.5px;text-transform:uppercase;color:#f2f0eb;">Confirm your<br>email address.</h1>
+              <p style="margin:0 0 30px;font-size:14px;line-height:1.8;color:#c2beb6;">
+                Welcome to ZOID. Confirm your email address to finish setting up your account and join the community.
               </p>
-              <p style="margin:0 0 8px;font-size:12px;line-height:1.6;word-break:break-all;">
-                <a href="{{ .ConfirmationURL }}" style="color:#475467;text-decoration:underline;">{{ .ConfirmationURL }}</a>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="#b30d0d" style="background-color:#b30d0d;">
+                    <a class="cta" href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 24px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ffffff;text-decoration:none;">Confirm email&nbsp;&nbsp; &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:32px 0 8px;font-size:11px;line-height:1.6;color:#8b8984;">
+                BUTTON NOT WORKING? Use this secure link:
               </p>
-              <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#667085;">
-                If you did not create this account, you can ignore this email.
+              <p style="margin:0;font-size:11px;line-height:1.7;word-break:break-all;">
+                <a href="{{ .ConfirmationURL }}" style="color:#f2f0eb;text-decoration:underline;text-decoration-color:#b30d0d;">{{ .ConfirmationURL }}</a>
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:30px;">
+                <tr><td style="border-top:1px solid #292929;font-size:0;line-height:0;">&nbsp;</td></tr>
+              </table>
+              <p style="margin:20px 0 0;font-size:12px;line-height:1.7;color:#8b8984;">
+                If you did not create a ZOID account, you can safely ignore this message. No action is required.
               </p>
             </td>
           </tr>
           <tr>
-            <td style="padding:22px 36px 28px;border-top:1px solid #edf0f2;">
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#98a2b3;">
-                This is an automated message from ZOID Archives. Please do not reply directly to this email.
-              </p>
+            <td class="brand-pad" bgcolor="#0e0e0e" style="padding:22px 38px 24px;background-color:#0e0e0e;border-top:1px solid #292929;">
+              <p style="margin:0;font-size:9px;line-height:1.6;letter-spacing:1.2px;text-transform:uppercase;color:#77736d;">ZOID ARCHIVES <span style="color:#b30d0d;">/</span> Built for the culture.</p>
+              <p style="margin:8px 0 0;font-size:10px;line-height:1.6;color:#77736d;">This is an automated account message. Please do not reply directly.</p>
             </td>
           </tr>
         </table>
-        <p style="margin:18px 0 0;font-size:11px;line-height:1.5;color:#98a2b3;text-align:center;">© ZOID Archives</p>
+        <p style="margin:18px 0 0;font-size:9px;line-height:1.5;letter-spacing:1px;color:#66625d;text-align:center;">&copy; ZOID ARCHIVES</p>
       </td>
     </tr>
   </table>
