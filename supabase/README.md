@@ -16,6 +16,16 @@ npx supabase db reset
 npx supabase test db
 ```
 
+To run the Storage HTTP integration checks locally after starting Supabase, load the ephemeral local connection values and run:
+
+```bash
+eval "$(npx supabase status -o env)"
+SUPABASE_URL="$API_URL" \
+SUPABASE_ANON_KEY="$ANON_KEY" \
+SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+  node scripts/storage-integration.mjs
+```
+
 The suite verifies effective PostgreSQL RLS and grants, including profile privacy, cross-user Community and Archive isolation, private interactions, report access, event/RSVP access, administrator-only contact access, privileged RPC authorization, moderation audit creation and audit immutability. The Storage pgTAP suite verifies public-bucket configuration, anonymous listing denial, authenticated object access and browser-role write denial. A separate HTTP integration script exercises the actual local Storage API: direct anonymous upload denial, service-issued signed upload, public known-path download and anonymous listing denial.
 
 Each pgTAP file runs in a transaction and rolls back its fixtures and temporary privilege changes. `npx supabase db reset` recreates the local database from the committed migrations. Seed execution is disabled until an intentional, reviewed dataset is approved; no editorial records or Auth users are created by reset. The reset command removes existing local database data. Never point this workflow at a production project.
