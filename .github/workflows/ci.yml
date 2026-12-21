@@ -42,6 +42,15 @@ jobs:
       - name: Run PostgreSQL integration tests
         run: npx supabase test db
 
+      - name: Run Storage HTTP integration tests
+        shell: bash
+        run: |
+          eval "$(npx supabase status -o env)"
+          SUPABASE_URL="$API_URL" \
+          SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            node scripts/storage-integration.mjs
+
       - name: Stop local Supabase
         if: always()
         run: npx supabase stop --no-backup
