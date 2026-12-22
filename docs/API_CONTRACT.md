@@ -106,7 +106,7 @@ The following public responses include `likeCount`, `commentCount` and `likedByM
 - `GET /posts` and `GET /posts/:postId`
 - `GET /archives` and `GET /archives/:storyId`
 
-`likeCount` is the number of unique member likes. `commentCount` includes all published comment rows (including Community reply entries stored in the same comments collection) and excludes deleted Community comments and hidden Archive comments. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
+`likeCount` is the number of unique member likes. `commentCount` includes every published row in the relevant comments table and excludes deleted Community comments and hidden Archive comments. The current schema has no separate parent/reply relationship; if a reply is stored as a comment row, it is included in the count. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
 
 The API batches engagement aggregation for the returned page through a server-only database function. Browser roles cannot execute that function directly. Because the response contains viewer-specific state, these list/detail routes return `Cache-Control: private, no-store`.
 
