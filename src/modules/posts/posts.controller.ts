@@ -1,8 +1,9 @@
 import {
-  Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards,
+  Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard';
+import { OptionalSupabaseAuthGuard } from '../auth/guards/optional-supabase-auth.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { CreatePostCommentDto } from './dto/create-post-comment.dto';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -15,13 +16,17 @@ export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
   @Get('posts')
-  listPosts(@Query() query: ListPostsQueryDto) {
-    return this.postsService.listPosts(query);
+  @UseGuards(OptionalSupabaseAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  listPosts(@Query() query: ListPostsQueryDto, @CurrentUser() user?: AuthenticatedUser) {
+    return this.postsService.listPosts(query, user);
   }
 
   @Get('posts/:postId')
-  getPost(@Param('postId', ParseUUIDPipe) postId: string) {
-    return this.postsService.getPost(postId);
+  @UseGuards(OptionalSupabaseAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  getPost(@Param('postId', ParseUUIDPipe) postId: string, @CurrentUser() user?: AuthenticatedUser) {
+    return this.postsService.getPost(postId, user);
   }
 
   @Get('posts/:postId/comments')
