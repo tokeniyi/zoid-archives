@@ -11,9 +11,9 @@ select ok(
 insert into auth.users (id,email,email_confirmed_at) values
  ('51000000-0000-4000-8000-000000000001','engagement-owner@example.test',now()),
  ('51000000-0000-4000-8000-000000000002','engagement-other@example.test',now());
-insert into public.posts (id,author_id,content,category,status) values
- ('52000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','Engagement post fixture','football','published'),
- ('52000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000001','Deleted engagement post fixture','track','deleted');
+insert into public.posts (id,author_id,content,category,status,deleted_at) values
+ ('52000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','Engagement post fixture','football','published',null),
+ ('52000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000001','Deleted engagement post fixture','track','deleted',now());
 insert into public.archive_stories (id,author_id,title,location,story_year,category,content,status) values
  ('53000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','Engagement archive fixture','Lagos',2024,'football','Archive fixture content long enough to satisfy the story constraint.','published');
 insert into public.post_likes (post_id,user_id) values
