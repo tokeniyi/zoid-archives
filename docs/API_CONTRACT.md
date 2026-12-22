@@ -5,6 +5,7 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 ## Access and authentication
 
 - Public reads: published Community posts, Archive stories, Events and safe public profile fields; no access token required.
+- Community and Archive list/detail reads also accept an optional bearer token for viewer-specific engagement state. If supplied, the token must be valid; invalid or expired tokens return 401. Anonymous reads remain available.
 - Member actions: valid Supabase access token and member role.
 - Admin actions: valid token and admin role.
 - Visitor is not a stored role. Protected action without a valid token returns 401; insufficient role/ownership returns 403. Frontend should prompt login/signup on 401.
@@ -97,6 +98,17 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
 Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+
+## Community and Archive engagement metadata
+
+The following public responses include `likeCount`, `commentCount` and `likedByMe` on each returned post or story:
+
+- `GET /posts` and `GET /posts/:postId`
+- `GET /archives` and `GET /archives/:storyId`
+
+`likeCount` is the number of unique member likes. `commentCount` includes all published comment rows (including Community reply entries stored in the same comments collection) and excludes deleted Community comments and hidden Archive comments. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
+
+The API batches engagement aggregation for the returned page through a server-only database function. Browser roles cannot execute that function directly. Because the response contains viewer-specific state, these list/detail routes return `Cache-Control: private, no-store`.
 
 ## Reports and moderation
 
