@@ -15,7 +15,7 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 let server;
 
-async function request(path, { method = 'GET', body, token, expectedStatus = 200, expectNoStore = false } = {}) {
+async function request(path, { method = 'GET', body, token, expectedStatus = method === 'POST' ? 201 : 200, expectNoStore = false } = {}) {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers: {
