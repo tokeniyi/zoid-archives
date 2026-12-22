@@ -103,6 +103,10 @@ async function main() {
   const listedPosts = await request('/posts?limit=20', { expectNoStore: true });
   assert.ok(Array.isArray(listedPosts?.data), 'GET /posts should return a data array.');
   assert.ok(listedPosts.data.some((post) => post.id === postId), 'GET /posts should include the newly created post.');
+  const listedPost = listedPosts.data.find((post) => post.id === postId);
+  assert.equal(listedPost.likeCount, 0);
+  assert.equal(listedPost.commentCount, 0);
+  assert.equal(listedPost.likedByMe, false);
 
   const fetchedPost = await request(`/posts/${postId}`, { expectNoStore: true });
   assert.equal(fetchedPost?.data?.id, postId, 'GET /posts/:postId should return the created post.');
@@ -125,6 +129,11 @@ async function main() {
   assert.equal(anonymousPost.data.likeCount, 1);
   assert.equal(anonymousPost.data.commentCount, 1);
   assert.equal(anonymousPost.data.likedByMe, false);
+  const authenticatedPostList = await request('/posts?limit=20', { token: session.access_token, expectNoStore: true });
+  const authenticatedListedPost = authenticatedPostList.data.find((post) => post.id === postId);
+  assert.equal(authenticatedListedPost.likeCount, 1);
+  assert.equal(authenticatedListedPost.commentCount, 1);
+  assert.equal(authenticatedListedPost.likedByMe, true);
 
   const createdStory = await request('/archives/submissions', {
     method: 'POST',
@@ -143,6 +152,10 @@ async function main() {
   const listedStories = await request('/archives?limit=20', { expectNoStore: true });
   assert.ok(Array.isArray(listedStories?.data), 'GET /archives should return a data array.');
   assert.ok(listedStories.data.some((story) => story.id === storyId), 'GET /archives should include the newly created story.');
+  const listedStory = listedStories.data.find((story) => story.id === storyId);
+  assert.equal(listedStory.likeCount, 0);
+  assert.equal(listedStory.commentCount, 0);
+  assert.equal(listedStory.likedByMe, false);
 
   const fetchedStory = await request(`/archives/${storyId}`, { expectNoStore: true });
   assert.equal(fetchedStory?.data?.id, storyId, 'GET /archives/:id should return the created story.');
@@ -165,6 +178,11 @@ async function main() {
   assert.equal(anonymousStory.data.likeCount, 1);
   assert.equal(anonymousStory.data.commentCount, 1);
   assert.equal(anonymousStory.data.likedByMe, false);
+  const authenticatedArchiveList = await request('/archives?limit=20', { token: session.access_token, expectNoStore: true });
+  const authenticatedListedStory = authenticatedArchiveList.data.find((story) => story.id === storyId);
+  assert.equal(authenticatedListedStory.likeCount, 1);
+  assert.equal(authenticatedListedStory.commentCount, 1);
+  assert.equal(authenticatedListedStory.likedByMe, true);
   const directRpc = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/get_content_engagement`, {
     method: 'POST',
     headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
