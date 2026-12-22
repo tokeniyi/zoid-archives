@@ -120,19 +120,146 @@ async function main() {
     body: { content: 'HTTP integration comment' },
   });
   assert.ok(createdComment?.data?.id, 'POST /posts/:postId/comments should create a comment.');
+  const postCommentId = createdComment.data.id;
+
+  const firstReply = await request(`/posts/${postId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'First HTTP integration reply', parentId: postCommentId },
+  });
+  const secondReply = await request(`/posts/${postId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'Second HTTP integration reply', parentId: postCommentId },
+  });
+  assert.ok(firstReply?.data?.id && secondReply?.data?.id, 'A top-level comment should accept replies.');
+
+  await request(`/posts/${postId}/comments`, {
+    token: 'invalid-access-token',
+    expectedStatus: 401,
+  });
+  const anonymousReplies = await request(`/posts/${postId}/comments/${postCommentId}/replies?limit=20`);
+  assert.equal(anonymousReplies.data.length, 2, 'Anonymous visitors can read published replies.');
+  assert.equal(anonymousReplies.data[0].likedByMe, false, 'Anonymous viewers are not marked as comment likers.');
+
+  const commentReport = await request('/reports', {
+    method: 'POST',
+    token: session.access_token,
+    body: {
+      targetType: 'post_comment',
+      targetId: secondReply.data.id,
+      reason: 'spam',
+      details: 'Integration test report for a reply.',
+    },
+  });
+  assert.ok(commentReport?.data?.id, 'Members should be able to report a published reply.');
+
+  await request(`/posts/${postId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'Nested replies are not allowed', parentId: firstReply.data.id },
+    expectedStatus: 400,
+  });
+
+  const otherPost = await request('/posts', {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'Second HTTP integration post', category: 'football' },
+  });
+  await request(`/posts/${otherPost.data.id}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'Cross-post reply must fail', parentId: postCommentId },
+    expectedStatus: 400,
+  });
+
+  const firstRepliesPage = await request(`/posts/${postId}/comments/${postCommentId}/replies?limit=1`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  assert.equal(firstRepliesPage.data.length, 1, 'Reply pagination should return the requested page size.');
+  assert.ok(firstRepliesPage.pagination.nextCursor, 'Two replies should produce a next cursor.');
+  const secondRepliesPage = await request(
+    `/posts/${postId}/comments/${postCommentId}/replies?limit=1&cursor=${encodeURIComponent(firstRepliesPage.pagination.nextCursor)}`,
+    { token: session.access_token, expectNoStore: true },
+  );
+  assert.equal(secondRepliesPage.data.length, 1, 'The second page should return the remaining reply.');
+  assert.notEqual(firstRepliesPage.data[0].id, secondRepliesPage.data[0].id, 'Reply pages must not duplicate a reply.');
+  assert.deepEqual(
+    [firstRepliesPage.data[0].id, secondRepliesPage.data[0].id].sort(),
+    [firstReply.data.id, secondReply.data.id].sort(),
+    'Reply pagination should return every expected reply exactly once.',
+  );
+
+  await request(`/posts/${postId}/comments/${firstReply.data.id}/like`, { method: 'PUT', token: session.access_token });
+  await request(`/posts/${postId}/comments/${firstReply.data.id}/like`, { method: 'PUT', token: session.access_token });
+  let likedReplyPage = await request(`/posts/${postId}/comments/${postCommentId}/replies?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  const likedReply = likedReplyPage.data.find((reply) => reply.id === firstReply.data.id);
+  assert.equal(likedReply.likeCount, 1, 'Repeated comment likes should count once.');
+  assert.equal(likedReply.likedByMe, true, 'The verified viewer should see their comment like.');
+
+  await request(`/posts/${postId}/comments/${firstReply.data.id}/like`, { method: 'DELETE', token: session.access_token });
+  await request(`/posts/${postId}/comments/${firstReply.data.id}/like`, { method: 'DELETE', token: session.access_token });
+  likedReplyPage = await request(`/posts/${postId}/comments/${postCommentId}/replies?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  assert.equal(likedReplyPage.data.find((reply) => reply.id === firstReply.data.id).likeCount, 0,
+    'Repeated unlikes should leave the comment like count at zero.');
+
+  await request(`/posts/${postId}/comments/${postCommentId}`, { method: 'DELETE', token: session.access_token });
+  const visibleCommentPage = await request(`/posts/${postId}/comments?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  const deletedParent = visibleCommentPage.data.find((comment) => comment.id === postCommentId);
+  assert.equal(deletedParent.isDeleted, true, 'A deleted parent with live replies should remain as a placeholder.');
+  assert.equal(deletedParent.content, null, 'A deleted placeholder must not expose the original body.');
+  assert.equal(deletedParent.authorId, null, 'A deleted placeholder must not expose the original author ID.');
+  assert.equal(deletedParent.author, null, 'A deleted placeholder must not expose author details.');
+  assert.equal(deletedParent.replyCount, 2, 'The placeholder should retain the count of live replies.');
+  await request(`/posts/${postId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'Reply to deleted parent must fail', parentId: postCommentId },
+    expectedStatus: 400,
+  });
+
+  const standaloneComment = await request(`/posts/${postId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'This comment will be deleted without replies.' },
+  });
+  await request(`/posts/${postId}/comments/${standaloneComment.data.id}`, {
+    method: 'DELETE',
+    token: session.access_token,
+  });
+  const commentsAfterStandaloneDelete = await request(`/posts/${postId}/comments?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  assert.equal(
+    commentsAfterStandaloneDelete.data.some((comment) => comment.id === standaloneComment.data.id),
+    false,
+    'A deleted comment without live replies should be hidden from the list.',
+  );
+
   await request(`/posts/${postId}/like`, { method: 'PUT', token: session.access_token });
   const authenticatedPost = await request(`/posts/${postId}`, { token: session.access_token, expectNoStore: true });
   assert.equal(authenticatedPost.data.likeCount, 1);
-  assert.equal(authenticatedPost.data.commentCount, 1);
+  assert.equal(authenticatedPost.data.commentCount, 2);
   assert.equal(authenticatedPost.data.likedByMe, true);
   const anonymousPost = await request(`/posts/${postId}`, { expectNoStore: true });
   assert.equal(anonymousPost.data.likeCount, 1);
-  assert.equal(anonymousPost.data.commentCount, 1);
+  assert.equal(anonymousPost.data.commentCount, 2);
   assert.equal(anonymousPost.data.likedByMe, false);
   const authenticatedPostList = await request('/posts?limit=20', { token: session.access_token, expectNoStore: true });
   const authenticatedListedPost = authenticatedPostList.data.find((post) => post.id === postId);
   assert.equal(authenticatedListedPost.likeCount, 1);
-  assert.equal(authenticatedListedPost.commentCount, 1);
+  assert.equal(authenticatedListedPost.commentCount, 2);
   assert.equal(authenticatedListedPost.likedByMe, true);
 
   const createdStory = await request('/archives/submissions', {
@@ -169,6 +296,36 @@ async function main() {
     body: { content: 'HTTP integration Archive comment' },
   });
   assert.ok(createdArchiveComment?.data?.id, 'POST /archives/:id/comments should create a comment.');
+  const archiveCommentId = createdArchiveComment.data.id;
+  const archiveReply = await request(`/archives/${storyId}/comments`, {
+    method: 'POST',
+    token: session.access_token,
+    body: { content: 'HTTP integration Archive reply', parentId: archiveCommentId },
+  });
+  assert.ok(archiveReply?.data?.id, 'Archive comments should accept one-level replies.');
+  const archiveComments = await request(`/archives/${storyId}/comments?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  assert.equal(archiveComments.data.find((comment) => comment.id === archiveCommentId).replyCount, 1);
+  await request(`/archives/${storyId}/comments/${archiveReply.data.id}/like`, { method: 'PUT', token: session.access_token });
+  await request(`/archives/${storyId}/comments/${archiveReply.data.id}/like`, { method: 'PUT', token: session.access_token });
+  const archiveReplies = await request(`/archives/${storyId}/comments/${archiveCommentId}/replies?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  assert.equal(archiveReplies.data[0].likeCount, 1, 'Archive comment likes should also be idempotent.');
+  await request(`/archives/${storyId}/comments/${archiveReply.data.id}/like`, { method: 'DELETE', token: session.access_token });
+  await request(`/archives/${storyId}/comments/${archiveCommentId}`, { method: 'DELETE', token: session.access_token });
+  const archivePlaceholderPage = await request(`/archives/${storyId}/comments?limit=20`, {
+    token: session.access_token,
+    expectNoStore: true,
+  });
+  const archivePlaceholder = archivePlaceholderPage.data.find((comment) => comment.id === archiveCommentId);
+  assert.equal(archivePlaceholder.isDeleted, true);
+  assert.equal(archivePlaceholder.content, null);
+  assert.equal(archivePlaceholder.authorId, null);
+
   await request(`/archives/${storyId}/like`, { method: 'PUT', token: session.access_token });
   const authenticatedStory = await request(`/archives/${storyId}`, { token: session.access_token, expectNoStore: true });
   assert.equal(authenticatedStory.data.likeCount, 1);

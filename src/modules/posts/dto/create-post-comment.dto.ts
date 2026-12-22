@@ -1,4 +1,4 @@
-import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreatePostCommentDto {
   @IsString()
@@ -6,4 +6,8 @@ export class CreatePostCommentDto {
   @Matches(/\S/)
   @MaxLength(2000)
   content!: string;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string;
 }
