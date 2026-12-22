@@ -9,7 +9,7 @@ type Interaction='archive_likes'|'archive_bookmarks';
 @Injectable()
 export class ArchivesService {
   constructor(private readonly db: SupabaseService) {}
-  async list(q: ListArchivesQueryDto) {
+  async list(q: ListArchivesQueryDto, viewer?: AuthenticatedUser) {
     const limit=q.limit??20, asc=q.sort==='oldest';
     let b=this.db.createPublicClient().from('archive_stories').select(FIELDS).eq('status','published').is('deleted_at',null)
       .order('created_at',{ascending:asc}).order('id',{ascending:asc}).limit(limit+1);
@@ -17,11 +17,11 @@ export class ArchivesService {
     if(q.q?.trim()) b=b.ilike('title',`%${q.q.trim().replace(/[,%()]/g,'')}%`);
     if(q.cursor){const c=this.cursor(q.cursor);b=asc?b.or(`created_at.gt.${c.t},and(created_at.eq.${c.t},id.gt.${c.id})`):b.or(`created_at.lt.${c.t},and(created_at.eq.${c.t},id.lt.${c.id})`);}
     const {data,error}=await b;if(error)throw new BadRequestException('Unable to retrieve Archive stories.');
-    const rows=await this.authors(data??[]);return this.page(rows,limit);
+    const rows=await this.authors(data??[]);return this.page(await this.attachEngagement(rows,viewer?.id),limit);
   }
-  async get(id:string){const {data,error}=await this.db.createPublicClient().from('archive_stories').select(FIELDS).eq('id',id).eq('status','published').is('deleted_at',null).maybeSingle();
+  async get(id:string,viewer?:AuthenticatedUser){const {data,error}=await this.db.createPublicClient().from('archive_stories').select(FIELDS).eq('id',id).eq('status','published').is('deleted_at',null).maybeSingle();
     if(error)throw new BadRequestException('Unable to retrieve Archive story.');if(!data)throw new NotFoundException('Archive story not found.');
-    return {data:(await this.authors([data]))[0]};}
+    const rows=await this.authors([data]);return {data:(await this.attachEngagement(rows,viewer?.id))[0]};}
   async comments(id:string,q:ListArchivesQueryDto){await this.visible(id);const limit=q.limit??20;let b=this.db.createPublicClient().from('archive_comments').select(COMMENTS).eq('story_id',id).eq('status','published').order('created_at').order('id').limit(limit+1);
     if(q.cursor){const c=this.cursor(q.cursor);b=b.or(`created_at.gt.${c.t},and(created_at.eq.${c.t},id.gt.${c.id})`);}
     const {data,error}=await b;if(error)throw new BadRequestException('Unable to retrieve Archive comments.');
@@ -75,6 +75,18 @@ export class ArchivesService {
   }
   private async authors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive authors.');
     const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,authorId:r.author_id,author:m.get(r.author_id)??null,title:r.title,location:r.location,storyYear:r.story_year,category:r.category,kit:r.kit,pullQuote:r.pull_quote,content:r.content,coverImagePath:r.cover_image_path,status:r.status,featured:r.featured,createdAt:r.created_at,updatedAt:r.updated_at}));}
+  private async attachEngagement(stories:any[],viewerId?:string){
+    if(!stories.length)return stories;
+    const {data,error}=await this.db.admin.rpc('get_content_engagement',{
+      p_post_ids:[],p_archive_ids:stories.map((story)=>story.id),p_viewer_id:viewerId??null,
+    });
+    if(error)throw new BadRequestException('Unable to retrieve Archive engagement.');
+    const byId=new Map<string,any>((data??[]).map((row:any)=>[row.content_id,row] as [string,any]));
+    return stories.map((story)=>{
+      const stats=byId.get(story.id);
+      return {...story,likeCount:Number(stats?.like_count??0),commentCount:Number(stats?.comment_count??0),likedByMe:stats?.liked_by_me===true};
+    });
+  }
   private async commentAuthors(rows:any[]){const ids=[...new Set(rows.map(r=>r.author_id))];const {data,error}=ids.length?await this.db.createPublicClient().from('profiles').select('id,username,display_name,avatar_url,is_verified').in('id',ids):{data:[],error:null};if(error)throw new BadRequestException('Unable to retrieve Archive comment authors.');const m=new Map((data??[]).map((p:any)=>[p.id,p]));return rows.map(r=>({id:r.id,storyId:r.story_id,authorId:r.author_id,author:m.get(r.author_id)??null,content:r.content,createdAt:r.created_at,updatedAt:r.updated_at}));}
   private page(rows:any[],limit:number){const page=rows.slice(0,limit),last=page.at(-1);return {data:page,pagination:{limit,nextCursor:rows.length>limit&&last?this.encode(last.createdAt,last.id):null}};}
   private encode(t:string,id:string){return Buffer.from(JSON.stringify({t,id})).toString('base64url');}

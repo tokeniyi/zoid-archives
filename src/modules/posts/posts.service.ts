@@ -18,7 +18,7 @@ type FollowDirection = 'followers' | 'following';
 export class PostsService {
   constructor(private readonly supabase: SupabaseService) {}
 
-  async listPosts(query: ListPostsQueryDto) {
+  async listPosts(query: ListPostsQueryDto, viewer?: AuthenticatedUser) {
     const limit = query.limit ?? 20;
     let builder = this.supabase.createPublicClient().from('posts')
       .select(POST_FIELDS)
@@ -34,16 +34,18 @@ export class PostsService {
     }
     const { data, error } = await builder;
     if (error) throw new BadRequestException('Unable to retrieve Community posts.');
-    return this.page(await this.attachPostAuthors(data ?? []), limit, (post) => post);
+    const posts = await this.attachPostAuthors(data ?? []);
+    return this.page(await this.attachEngagement(posts, viewer?.id), limit, (post) => post);
   }
 
-  async getPost(postId: string) {
+  async getPost(postId: string, viewer?: AuthenticatedUser) {
     const { data, error } = await this.supabase.createPublicClient().from('posts')
       .select(POST_FIELDS)
       .eq('id', postId).eq('status', 'published').is('deleted_at', null).maybeSingle();
     if (error) throw new BadRequestException('Unable to retrieve the Community post.');
     if (!data) throw new NotFoundException('Post not found.');
-    return { data: (await this.attachPostAuthors([data]))[0] };
+    const posts = await this.attachPostAuthors([data]);
+    return { data: (await this.attachEngagement(posts, viewer?.id))[0] };
   }
 
   async listComments(postId: string, query: ListPostsQueryDto) {
@@ -214,6 +216,19 @@ export class PostsService {
     if (error) throw new BadRequestException('Unable to retrieve post authors.');
     const authors = new Map<string, Record<string, any>>((data ?? []).map((profile) => [profile.id, profile] as [string, Record<string, any>]));
     return posts.map((post) => this.serializePost({ ...post, author: authors.get(post.author_id) ?? null }));
+  }
+
+  private async attachEngagement(posts: Record<string, any>[], viewerId?: string) {
+    if (!posts.length) return posts;
+    const { data, error } = await this.supabase.admin.rpc('get_content_engagement', {
+      p_post_ids: posts.map((post) => post.id), p_archive_ids: [], p_viewer_id: viewerId ?? null,
+    });
+    if (error) throw new BadRequestException('Unable to retrieve post engagement.');
+    const byId = new Map<string, Record<string, any>>((data ?? []).map((row: Record<string, any>) => [row.content_id, row] as [string, Record<string, any>]));
+    return posts.map((post) => {
+      const stats = byId.get(post.id);
+      return { ...post, likeCount: Number(stats?.like_count ?? 0), commentCount: Number(stats?.comment_count ?? 0), likedByMe: stats?.liked_by_me === true };
+    });
   }
 
   private async attachCommentAuthors(comments: Record<string, any>[]) {

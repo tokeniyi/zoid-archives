@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard';
+import { OptionalSupabaseAuthGuard } from '../auth/guards/optional-supabase-auth.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ArchivesService } from './archives.service';
 import { CreateArchiveCommentDto, CreateArchiveStoryDto, ListArchivesQueryDto, UpdateArchiveStoryDto } from './archives.dto';
@@ -8,10 +9,12 @@ import { CreateArchiveCommentDto, CreateArchiveStoryDto, ListArchivesQueryDto, U
 @Controller()
 export class ArchivesController {
   constructor(private readonly service: ArchivesService) {}
-  @Get('archives') list(@Query() q: ListArchivesQueryDto) { return this.service.list(q); }
+  @Get('archives') @UseGuards(OptionalSupabaseAuthGuard) @Header('Cache-Control', 'private, no-store')
+  list(@Query() q: ListArchivesQueryDto, @CurrentUser() u?: AuthenticatedUser) { return this.service.list(q,u); }
   @Get('archives/reading-history') @UseGuards(SupabaseAuthGuard)
   history(@CurrentUser() u: AuthenticatedUser, @Query() q: ListArchivesQueryDto) { return this.service.memberStories(u,q,'archive_reads'); }
-  @Get('archives/:id') get(@Param('id', ParseUUIDPipe) id: string) { return this.service.get(id); }
+  @Get('archives/:id') @UseGuards(OptionalSupabaseAuthGuard) @Header('Cache-Control', 'private, no-store')
+  get(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u?: AuthenticatedUser) { return this.service.get(id,u); }
   @Get('archives/:id/comments') comments(@Param('id', ParseUUIDPipe) id: string, @Query() q: ListArchivesQueryDto) { return this.service.comments(id,q); }
   @Post('archives/submissions') @UseGuards(SupabaseAuthGuard)
   create(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateArchiveStoryDto) { return this.service.create(u,dto); }

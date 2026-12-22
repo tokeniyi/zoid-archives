@@ -12,7 +12,8 @@
     "start:prod": "node dist/main",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "test:integration": "node scripts/api-integration.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
