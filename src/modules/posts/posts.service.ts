@@ -224,7 +224,7 @@ export class PostsService {
       p_post_ids: posts.map((post) => post.id), p_archive_ids: [], p_viewer_id: viewerId ?? null,
     });
     if (error) throw new BadRequestException('Unable to retrieve post engagement.');
-    const byId = new Map((data ?? []).map((row: Record<string, any>) => [row.content_id, row]));
+    const byId = new Map<string, Record<string, any>>((data ?? []).map((row: Record<string, any>) => [row.content_id, row] as [string, Record<string, any>]));
     return posts.map((post) => {
       const stats = byId.get(post.id);
       return { ...post, likeCount: Number(stats?.like_count ?? 0), commentCount: Number(stats?.comment_count ?? 0), likedByMe: stats?.liked_by_me === true };

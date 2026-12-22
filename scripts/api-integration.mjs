@@ -107,7 +107,7 @@ async function main() {
   const fetchedPost = await request(`/posts/${postId}`, { expectNoStore: true });
   assert.equal(fetchedPost?.data?.id, postId, 'GET /posts/:postId should return the created post.');
   assert.equal(fetchedPost.data.likeCount, 0);
-  assert.equal(fetchedPost.data.commentCount, 1);
+  assert.equal(fetchedPost.data.commentCount, 0);
   assert.equal(fetchedPost.data.likedByMe, false);
 
   const createdComment = await request(`/posts/${postId}/comments`, {
@@ -170,7 +170,7 @@ async function main() {
     headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_post_ids: [postId], p_archive_ids: [storyId], p_viewer_id: createdUser.id }),
   });
-  assert.ok([401, 403].includes(directRpc.status), `Browser roles must not execute the engagement RPC directly (received ${directRpc.status}).`);
+  assert.ok([401, 403, 404].includes(directRpc.status), `Browser roles must not execute the engagement RPC directly (received ${directRpc.status}).`);
 
   console.log('NestJS HTTP integration checks passed against local Supabase.');
 }

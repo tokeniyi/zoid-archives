@@ -81,7 +81,7 @@ export class ArchivesService {
       p_post_ids:[],p_archive_ids:stories.map((story)=>story.id),p_viewer_id:viewerId??null,
     });
     if(error)throw new BadRequestException('Unable to retrieve Archive engagement.');
-    const byId=new Map((data??[]).map((row:any)=>[row.content_id,row]));
+    const byId=new Map<string,any>((data??[]).map((row:any)=>[row.content_id,row] as [string,any]));
     return stories.map((story)=>{
       const stats=byId.get(story.id);
       return {...story,likeCount:Number(stats?.like_count??0),commentCount:Number(stats?.comment_count??0),likedByMe:stats?.liked_by_me===true};

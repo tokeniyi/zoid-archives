@@ -33,12 +33,14 @@ as $$
     where l.story_id = any(coalesce(p_archive_ids, array[]::uuid[]))
     group by l.story_id
   ),
+  -- All published comment rows count, including reply entries stored in the same table.
   post_comment_counts as (
     select c.post_id as content_id, count(*)::bigint as comment_count
     from public.post_comments c
     where c.post_id = any(coalesce(p_post_ids, array[]::uuid[])) and c.status = 'published'
     group by c.post_id
   ),
+  -- Hidden/moderated Archive comments are excluded by the published-only predicate.
   archive_comment_counts as (
     select c.story_id as content_id, count(*)::bigint as comment_count
     from public.archive_comments c
