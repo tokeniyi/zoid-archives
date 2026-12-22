@@ -15,7 +15,7 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 let server;
 
-async function request(path, { method = 'GET', body, token, expectedStatus = 200 } = {}) {
+async function request(path, { method = 'GET', body, token, expectedStatus = 200, expectNoStore = false } = {}) {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers: {
@@ -30,6 +30,7 @@ async function request(path, { method = 'GET', body, token, expectedStatus = 200
   try { payload = text ? JSON.parse(text) : null; } catch { payload = text; }
   assert.equal(response.status, expectedStatus,
     `${method} ${path}: expected HTTP ${expectedStatus}, received ${response.status}: ${text}`);
+  if (expectNoStore) assert.match(response.headers.get('cache-control') ?? '', /private.*no-store|no-store.*private/i);
   return payload;
 }
 
@@ -87,6 +88,8 @@ async function main() {
   assert.ok(session.access_token, 'Password grant should return an access token.');
 
   await request('/posts', { method: 'POST', body: { content: 'HTTP integration post', category: 'football' }, expectedStatus: 401 });
+  await request('/posts', { token: 'invalid-access-token', expectedStatus: 401 });
+  await request('/archives', { token: 'invalid-access-token', expectedStatus: 401 });
   await request('/posts', { method: 'POST', token: 'invalid-access-token', body: { content: 'Must be rejected', category: 'football' }, expectedStatus: 401 });
 
   const createdPost = await request('/posts', {
@@ -97,12 +100,15 @@ async function main() {
   assert.ok(createdPost?.data?.id, 'POST /posts should create a Community post.');
   const postId = createdPost.data.id;
 
-  const listedPosts = await request('/posts?limit=20');
+  const listedPosts = await request('/posts?limit=20', { expectNoStore: true });
   assert.ok(Array.isArray(listedPosts?.data), 'GET /posts should return a data array.');
   assert.ok(listedPosts.data.some((post) => post.id === postId), 'GET /posts should include the newly created post.');
 
-  const fetchedPost = await request(`/posts/${postId}`);
+  const fetchedPost = await request(`/posts/${postId}`, { expectNoStore: true });
   assert.equal(fetchedPost?.data?.id, postId, 'GET /posts/:postId should return the created post.');
+  assert.equal(fetchedPost.data.likeCount, 0);
+  assert.equal(fetchedPost.data.commentCount, 1);
+  assert.equal(fetchedPost.data.likedByMe, false);
 
   const createdComment = await request(`/posts/${postId}/comments`, {
     method: 'POST',
@@ -110,6 +116,15 @@ async function main() {
     body: { content: 'HTTP integration comment' },
   });
   assert.ok(createdComment?.data?.id, 'POST /posts/:postId/comments should create a comment.');
+  await request(`/posts/${postId}/like`, { method: 'PUT', token: session.access_token });
+  const authenticatedPost = await request(`/posts/${postId}`, { token: session.access_token, expectNoStore: true });
+  assert.equal(authenticatedPost.data.likeCount, 1);
+  assert.equal(authenticatedPost.data.commentCount, 1);
+  assert.equal(authenticatedPost.data.likedByMe, true);
+  const anonymousPost = await request(`/posts/${postId}`, { expectNoStore: true });
+  assert.equal(anonymousPost.data.likeCount, 1);
+  assert.equal(anonymousPost.data.commentCount, 1);
+  assert.equal(anonymousPost.data.likedByMe, false);
 
   const createdStory = await request('/archives/submissions', {
     method: 'POST',
@@ -125,12 +140,15 @@ async function main() {
   assert.ok(createdStory?.data?.id, 'POST /archives/submissions should create an Archive story.');
   const storyId = createdStory.data.id;
 
-  const listedStories = await request('/archives?limit=20');
+  const listedStories = await request('/archives?limit=20', { expectNoStore: true });
   assert.ok(Array.isArray(listedStories?.data), 'GET /archives should return a data array.');
   assert.ok(listedStories.data.some((story) => story.id === storyId), 'GET /archives should include the newly created story.');
 
-  const fetchedStory = await request(`/archives/${storyId}`);
+  const fetchedStory = await request(`/archives/${storyId}`, { expectNoStore: true });
   assert.equal(fetchedStory?.data?.id, storyId, 'GET /archives/:id should return the created story.');
+  assert.equal(fetchedStory.data.likeCount, 0);
+  assert.equal(fetchedStory.data.commentCount, 0);
+  assert.equal(fetchedStory.data.likedByMe, false);
 
   const createdArchiveComment = await request(`/archives/${storyId}/comments`, {
     method: 'POST',
@@ -138,6 +156,21 @@ async function main() {
     body: { content: 'HTTP integration Archive comment' },
   });
   assert.ok(createdArchiveComment?.data?.id, 'POST /archives/:id/comments should create a comment.');
+  await request(`/archives/${storyId}/like`, { method: 'PUT', token: session.access_token });
+  const authenticatedStory = await request(`/archives/${storyId}`, { token: session.access_token, expectNoStore: true });
+  assert.equal(authenticatedStory.data.likeCount, 1);
+  assert.equal(authenticatedStory.data.commentCount, 1);
+  assert.equal(authenticatedStory.data.likedByMe, true);
+  const anonymousStory = await request(`/archives/${storyId}`, { expectNoStore: true });
+  assert.equal(anonymousStory.data.likeCount, 1);
+  assert.equal(anonymousStory.data.commentCount, 1);
+  assert.equal(anonymousStory.data.likedByMe, false);
+  const directRpc = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/get_content_engagement`, {
+    method: 'POST',
+    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_post_ids: [postId], p_archive_ids: [storyId], p_viewer_id: createdUser.id }),
+  });
+  assert.ok([401, 403].includes(directRpc.status), `Browser roles must not execute the engagement RPC directly (received ${directRpc.status}).`);
 
   console.log('NestJS HTTP integration checks passed against local Supabase.');
 }
