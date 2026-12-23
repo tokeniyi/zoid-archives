@@ -16,11 +16,24 @@ describe('validateEnvironment', () => {
       }),
     ).toMatchObject({
       SUPABASE_TARGET: 'local',
+      TRUST_RAILWAY_PROXY: false,
       NODE_ENV: 'development',
       PORT: 3000,
       API_PREFIX: 'api/v1',
       CORS_ORIGIN: 'http://localhost:5173,https://example.com',
     });
+  });
+
+  it('defaults Railway proxy trust to false and enables it only for the explicit true value', () => {
+    expect(validateEnvironment(validEnvironment).TRUST_RAILWAY_PROXY).toBe(false);
+    expect(validateEnvironment({ ...validEnvironment, TRUST_RAILWAY_PROXY: 'true' }).TRUST_RAILWAY_PROXY).toBe(true);
+    expect(validateEnvironment({ ...validEnvironment, TRUST_RAILWAY_PROXY: 'false' }).TRUST_RAILWAY_PROXY).toBe(false);
+  });
+
+  it('rejects an invalid Railway proxy trust setting', () => {
+    expect(() => validateEnvironment({ ...validEnvironment, TRUST_RAILWAY_PROXY: 'yes' })).toThrow(
+      'TRUST_RAILWAY_PROXY must be either true or false',
+    );
   });
 
   it('defaults the Supabase target to local when it is omitted', () => {

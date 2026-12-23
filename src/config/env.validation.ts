@@ -10,6 +10,10 @@ export function validateEnvironment(config: Environment): Environment {
   const errors: string[] = [];
 
   const supabaseTarget = config.SUPABASE_TARGET ?? 'local';
+  const trustRailwayProxy = config.TRUST_RAILWAY_PROXY ?? 'false';
+  if (trustRailwayProxy !== 'true' && trustRailwayProxy !== 'false') {
+    errors.push('TRUST_RAILWAY_PROXY must be either true or false.');
+  }
   if (supabaseTarget !== 'local' && supabaseTarget !== 'cloud') {
     errors.push('SUPABASE_TARGET must be either local or cloud.');
   }
@@ -86,6 +90,7 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     SUPABASE_TARGET: supabaseTarget,
+    TRUST_RAILWAY_PROXY: trustRailwayProxy === 'true',
     SUPABASE_URL: typeof config.SUPABASE_URL === 'string' ? config.SUPABASE_URL.trim().replace(/\/+$/, '') : config.SUPABASE_URL,
     NODE_ENV: nodeEnv,
     PORT: Number(port),

@@ -82,6 +82,7 @@ jobs:
           PORT=3100 \
           API_PREFIX=api/v1 \
           CORS_ORIGIN=http://localhost:5173 \
+          TRUST_RAILWAY_PROXY=true \
           SUPABASE_URL="$API_URL" \
           SUPABASE_ANON_KEY="$ANON_KEY" \
           SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
