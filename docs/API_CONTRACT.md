@@ -87,7 +87,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
+| GET | `/archives` | Public + optional bearer | Published Archive-only feed; optional `authorId`, category/query/sort/cursor filters. Invalid supplied tokens return 401. |
 | GET | `/archives/:storyId` | Public | Published story details. |
 | GET | `/archives/:storyId/comments` | Public + optional bearer | Paginated top-level comments with reply/like metadata; invalid supplied token returns 401. |
 | POST | `/archives/submissions` | Member | Submit and immediately publish a story. |
@@ -103,7 +103,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. The current database status constraint permits `published`, `deleted` and `removed`; `draft`, `pending` and `rejected` are not valid Archive statuses in this schema. Public list reads explicitly require `status=published` and `deleted_at IS NULL`. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. `authorId=<profile-uuid>` restricts the public feed to that author's published, non-deleted stories; an unknown valid UUID returns an empty page. The author filter composes with category, title search, sort and cursor pagination. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Community and Archive engagement metadata
 

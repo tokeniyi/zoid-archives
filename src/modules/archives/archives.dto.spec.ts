@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
-import { CreateArchiveStoryDto, UpdateArchiveStoryDto } from './archives.dto';
+import { CreateArchiveStoryDto, ListArchivesQueryDto, UpdateArchiveStoryDto } from './archives.dto';
 import { CreateReportDto, ReviewReportDto } from '../reports/reports.dto';
 
 describe('Phase 4 DTO validation', () => {
@@ -12,6 +12,16 @@ describe('Phase 4 DTO validation', () => {
     content: 'A sufficiently detailed athlete story.',
     coverImagePath: 'archives/11111111-1111-4111-8111-111111111111/cover.webp',
   };
+
+  it('validates an optional Archive author filter as a UUID', async () => {
+    const valid = Object.assign(new ListArchivesQueryDto(), {
+      authorId: '11111111-1111-4111-8111-111111111111',
+    });
+    expect(await validate(valid)).toHaveLength(0);
+
+    const invalid = Object.assign(new ListArchivesQueryDto(), { authorId: 'not-a-uuid' });
+    expect((await validate(invalid)).some((error) => error.property === 'authorId')).toBe(true);
+  });
 
   it('accepts a valid Archive submission with an image', async () => {
     expect(await validate(Object.assign(new CreateArchiveStoryDto(), validStory))).toHaveLength(0);

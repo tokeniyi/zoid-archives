@@ -106,6 +106,7 @@ The public `zoid-media` bucket accepts JPEG, PNG and WebP images up to 5 MiB. Pu
 - `post_comments(post_id, status, created_at, id)` for top-level feeds; `post_comments(parent_comment_id, created_at, id)` for replies.
 - `post_comment_likes(user_id, created_at)`.
 - `archive_stories(status, created_at desc, id desc)`, `archive_stories(category, status, created_at desc)`, `archive_stories(author_id, created_at desc)`.
+- `archive_stories(author_id, created_at desc, id desc) WHERE status = 'published' AND deleted_at IS NULL` (partial index for the public author-filtered Archive feed).
 - `archive_comments(story_id, status, created_at, id)` for top-level feeds; `archive_comments(parent_comment_id, created_at, id)` for replies.
 - `archive_comment_likes(user_id, created_at)`.
 - `events(status, starts_at)`.

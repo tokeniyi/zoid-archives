@@ -98,4 +98,75 @@ describe('ArchivesService', () => {
   it('rejects an empty update before database access', async () => {
     await expect(service.update(user, '22222222-2222-4222-8222-222222222222', {})).rejects.toBeInstanceOf(BadRequestException);
   });
+  it('applies the author filter alongside existing filters and cursor pagination', async () => {
+    const storyId = '22222222-2222-4222-8222-222222222222';
+    const cursorId = '33333333-3333-4333-8333-333333333333';
+    const authorId = '11111111-1111-4111-8111-111111111111';
+    const row = {
+      id: storyId,
+      author_id: authorId,
+      title: 'Filtered story',
+      location: 'Lagos',
+      story_year: 2024,
+      category: 'football',
+      kit: null,
+      pull_quote: null,
+      content: 'A sufficiently detailed Archive story for the author filter test.',
+      cover_image_path: null,
+      status: 'published',
+      featured: false,
+      created_at: '2026-12-22T10:00:00.000Z',
+      updated_at: '2026-12-22T10:00:00.000Z',
+    };
+    const cursor = Buffer.from(JSON.stringify({
+      t: '2026-12-22T09:00:00.000Z',
+      id: cursorId,
+    })).toString('base64url');
+    const query = {
+      eq: jest.fn().mockReturnThis(),
+      is: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      then: jest.fn((resolve: (value: any) => unknown, reject: (reason?: unknown) => unknown) =>
+        Promise.resolve({ data: [row], error: null }).then(resolve, reject),
+      ),
+      ilike: jest.fn().mockReturnThis(),
+      or: jest.fn().mockReturnThis(),
+    };
+    const profilesIn = jest.fn().mockResolvedValue({ data: [], error: null });
+    const publicClient = {
+      from: jest.fn((table: string) => table === 'archive_stories'
+        ? { select: jest.fn().mockReturnValue(query) }
+        : { select: jest.fn().mockReturnValue({ in: profilesIn }) }),
+    };
+    db.createPublicClient.mockReturnValue(publicClient);
+    db.admin.rpc.mockResolvedValue({
+      data: [{ content_id: storyId, like_count: 0, comment_count: 0, liked_by_me: false }],
+      error: null,
+    });
+
+    const result = await service.list({
+      authorId,
+      category: 'football',
+      q: 'Filtered',
+      sort: 'oldest',
+      limit: 5,
+      cursor,
+    }, user);
+
+    expect(query.eq).toHaveBeenCalledWith('status', 'published');
+    expect(query.is).toHaveBeenCalledWith('deleted_at', null);
+    expect(query.eq).toHaveBeenCalledWith('author_id', authorId);
+    expect(query.eq).toHaveBeenCalledWith('category', 'football');
+    expect(query.ilike).toHaveBeenCalledWith('title', '%Filtered%');
+    expect(query.or).toHaveBeenCalledWith(
+      `created_at.gt.2026-12-22T09:00:00.000Z,and(created_at.eq.2026-12-22T09:00:00.000Z,id.gt.${cursorId})`,
+    );
+    expect(query.order).toHaveBeenNthCalledWith(1, 'created_at', { ascending: true });
+    expect(query.order).toHaveBeenNthCalledWith(2, 'id', { ascending: true });
+    expect(query.limit).toHaveBeenCalledWith(6);
+    expect(result.data.map((story: any) => story.id)).toEqual([storyId]);
+    expect(result.pagination).toEqual({ limit: 5, nextCursor: null });
+  });
+
 });
