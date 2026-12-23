@@ -14,6 +14,7 @@ export class ArchivesService {
     let b=this.db.createPublicClient().from('archive_stories').select(FIELDS).eq('status','published').is('deleted_at',null)
       .order('created_at',{ascending:asc}).order('id',{ascending:asc}).limit(limit+1);
     if(q.category&&q.category!=='general') b=b.eq('category',q.category);
+    if(q.authorId) b=b.eq('author_id',q.authorId);
     if(q.q?.trim()) b=b.ilike('title',`%${q.q.trim().replace(/[,%()]/g,'')}%`);
     if(q.cursor){const c=this.cursor(q.cursor);b=asc?b.or(`created_at.gt.${c.t},and(created_at.eq.${c.t},id.gt.${c.id})`):b.or(`created_at.lt.${c.t},and(created_at.eq.${c.t},id.lt.${c.id})`);}
     const {data,error}=await b;if(error)throw new BadRequestException('Unable to retrieve Archive stories.');

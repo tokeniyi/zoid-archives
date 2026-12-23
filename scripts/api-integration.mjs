@@ -276,6 +276,185 @@ async function main() {
   assert.ok(createdStory?.data?.id, 'POST /archives/submissions should create an Archive story.');
   const storyId = createdStory.data.id;
 
+  // Create several stories by one author and a second author so the public filter
+  // is tested with real tokens and records, not only a mocked Supabase query.
+  const authorFilterStories = [];
+  for (const suffix of ['A', 'B', 'C']) {
+    const filteredStory = await request('/archives/submissions', {
+      method: 'POST',
+      token: session.access_token,
+      body: {
+        title: `HTTP Integration Author Filter Story ${suffix}`,
+        location: 'Local test environment',
+        storyYear: 2024,
+        category: 'football',
+        content: 'A published story used to verify the Archive author filter and cursor pagination.',
+      },
+    });
+    authorFilterStories.push(filteredStory.data.id);
+  }
+
+  const otherEmail = `integration-other-${randomUUID()}@example.test`;
+  const otherPassword = randomUUID() + randomUUID();
+  const otherAdminResponse = await fetch(`${process.env.SUPABASE_URL}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: otherEmail,
+      password: otherPassword,
+      email_confirm: true,
+      user_metadata: { username: `it_${randomUUID().replaceAll('-', '').slice(0, 12)}`, display_name: 'Other Integration Member' },
+    }),
+  });
+  const otherAdminText = await otherAdminResponse.text();
+  assert.equal(otherAdminResponse.status, 200, `Could not provision second local test user: ${otherAdminText}`);
+  const otherCreatedUser = JSON.parse(otherAdminText);
+  const otherLoginResponse = await fetch(`${process.env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: otherEmail, password: otherPassword }),
+  });
+  const otherLoginText = await otherLoginResponse.text();
+  assert.equal(otherLoginResponse.status, 200, `Could not authenticate second local test user: ${otherLoginText}`);
+  const otherSession = JSON.parse(otherLoginText);
+  assert.ok(otherSession.access_token && otherCreatedUser.id, 'Second local Auth user should have an access token and id.');
+
+  const otherAuthorStory = await request('/archives/submissions', {
+    method: 'POST',
+    token: otherSession.access_token,
+    body: {
+      title: 'HTTP Integration Author Filter Story by Other Author',
+      location: 'Local test environment',
+      storyYear: 2024,
+      category: 'football',
+      content: 'A separately authored published story used to verify author filtering.',
+    },
+  });
+
+  // Insert both states supported by the current Archive schema but hidden from
+  // the public feed. These titles deliberately match the filter search below.
+  const hiddenIds = [randomUUID(), randomUUID()];
+  const hiddenStories = [
+    {
+      id: hiddenIds[0], author_id: createdUser.id,
+      title: 'HTTP Integration Author Filter Hidden Deleted Story',
+      location: 'Local test environment', story_year: 2024, category: 'football',
+      content: 'A deleted Archive story must not be included in public author results.',
+      status: 'deleted', deleted_at: new Date().toISOString(),
+    },
+    {
+      id: hiddenIds[1], author_id: createdUser.id,
+      title: 'HTTP Integration Author Filter Hidden Removed Story',
+      location: 'Local test environment', story_year: 2024, category: 'football',
+      content: 'A removed Archive story must not be included in public author results.',
+      status: 'removed', deleted_at: new Date().toISOString(),
+    },
+  ];
+  const hiddenInsert = await fetch(`${process.env.SUPABASE_URL}/rest/v1/archive_stories`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(hiddenStories),
+  });
+  const hiddenInsertText = await hiddenInsert.text();
+  assert.equal(hiddenInsert.status, 201, `Could not create hidden story fixtures: ${hiddenInsertText}`);
+
+  // The current database CHECK constraint supports published/deleted/removed.
+  // Verify unsupported workflow labels cannot be inserted instead of claiming
+  // that draft, pending or rejected rows already exist in this schema.
+  for (const unsupportedStatus of ['draft', 'pending', 'rejected']) {
+    const invalidStatusInsert = await fetch(`${process.env.SUPABASE_URL}/rest/v1/archive_stories`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        author_id: createdUser.id,
+        title: `Invalid ${unsupportedStatus} Archive status fixture`,
+        location: 'Local test environment',
+        story_year: 2024,
+        category: 'football',
+        content: 'The current schema must reject this unsupported workflow status.',
+        status: unsupportedStatus,
+      }),
+    });
+    assert.equal(
+      invalidStatusInsert.status,
+      400,
+      `The current Archive schema must reject unsupported status ${unsupportedStatus}.`,
+    );
+  }
+
+  await request('/archives?authorId=not-a-uuid', { expectedStatus: 400 });
+  const unknownAuthorPage = await request('/archives?authorId=99999999-9999-4999-8999-999999999999', {
+    expectNoStore: true,
+  });
+  assert.deepEqual(unknownAuthorPage.data, [], 'An unknown valid author UUID should return an empty page.');
+  assert.equal(unknownAuthorPage.pagination.nextCursor, null);
+
+  const authorFilterPath = `/archives?authorId=${createdUser.id}&category=football&q=${encodeURIComponent('HTTP Integration Author Filter')}&sort=oldest&limit=2`;
+  const firstAuthorPage = await request(authorFilterPath, { expectNoStore: true });
+  assert.equal(firstAuthorPage.data.length, 2, 'Author-filtered pagination should return the requested first-page size.');
+  assert.ok(firstAuthorPage.pagination.nextCursor, 'Three published stories should produce a next cursor.');
+  assert.ok(
+    firstAuthorPage.data.every((story) => story.authorId === createdUser.id),
+    'The author filter should return only the selected author.',
+  );
+  assert.ok(
+    firstAuthorPage.data.every((story) => story.status === 'published'),
+    'The public author feed should return published stories only.',
+  );
+  assert.ok(
+    firstAuthorPage.data.every((story) => !hiddenIds.includes(story.id)),
+    'Deleted and removed stories must not appear on the public first page.',
+  );
+
+  const secondAuthorPage = await request(
+    `/archives?authorId=${createdUser.id}&category=football&q=${encodeURIComponent('HTTP Integration Author Filter')}&sort=oldest&limit=2&cursor=${encodeURIComponent(firstAuthorPage.pagination.nextCursor)}`,
+    { expectNoStore: true },
+  );
+  assert.equal(secondAuthorPage.data.length, 1, 'The second page should contain only the remaining published story.');
+  assert.equal(secondAuthorPage.pagination.nextCursor, null);
+  const pagedAuthorStories = [...firstAuthorPage.data, ...secondAuthorPage.data];
+  assert.equal(new Set(pagedAuthorStories.map((story) => story.id)).size, 3, 'Author-filtered pages must not duplicate stories.');
+  assert.deepEqual(
+    pagedAuthorStories.map((story) => story.id).sort(),
+    authorFilterStories.sort(),
+    'Author-filtered pagination should return every matching published story and no hidden or other-author stories.',
+  );
+
+  // A different authenticated member gets the same public author-filtered page,
+  // but cannot see the selected author's non-published records either.
+  const otherCallerAuthorPage = await request(authorFilterPath, {
+    token: otherSession.access_token,
+    expectNoStore: true,
+  });
+  assert.deepEqual(
+    otherCallerAuthorPage.data.map((story) => story.id),
+    firstAuthorPage.data.map((story) => story.id),
+    'The selected author filter is public and independent of the requesting member.',
+  );
+  assert.ok(
+    otherCallerAuthorPage.data.every((story) => !hiddenIds.includes(story.id)),
+    'Another authenticated member must not see the selected author deleted or removed stories.',
+  );
+
+  const otherAuthorPage = await request(
+    `/archives?authorId=${otherCreatedUser.id}&q=${encodeURIComponent('HTTP Integration Author Filter')}`,
+    { token: session.access_token, expectNoStore: true },
+  );
+  assert.deepEqual(
+    otherAuthorPage.data.map((story) => story.id),
+    [otherAuthorStory.data.id],
+    'The author filter should return the other author published story and exclude the caller stories.',
+  );
+
   const listedStories = await request('/archives?limit=20', { expectNoStore: true });
   assert.ok(Array.isArray(listedStories?.data), 'GET /archives should return a data array.');
   assert.ok(listedStories.data.some((story) => story.id === storyId), 'GET /archives should include the newly created story.');

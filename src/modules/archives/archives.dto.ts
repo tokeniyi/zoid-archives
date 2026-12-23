@@ -3,6 +3,7 @@ import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min
 
 export class ListArchivesQueryDto {
   @IsOptional() @IsString() @IsIn(['general', 'football', 'basketball', 'baseball', 'track']) category?: string;
+  @IsOptional() @IsUUID() authorId?: string;
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @IsString() @IsIn(['newest', 'oldest']) sort: 'newest' | 'oldest' = 'newest';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 20;

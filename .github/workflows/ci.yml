@@ -48,6 +48,16 @@ jobs:
           npx supabase migration up --local
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/db-upgrade/gap2_assert_migration_preservation.sql
 
+      - name: Verify Archive author-feed migration preserves existing stories
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(npx supabase status -o env)"
+          npx supabase db reset --local --version 20261222230000 --no-seed
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/db-upgrade/gap3_pre_migration_fixture.sql
+          npx supabase migration up --local
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/db-upgrade/gap3_assert_migration_preservation.sql
+
       - name: Reset local database and apply all migrations
         run: npx supabase db reset --local
 
