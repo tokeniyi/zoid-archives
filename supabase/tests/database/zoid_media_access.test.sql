@@ -7,7 +7,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(11);
 
 -- The bucket remains public; this preserves known-path public downloads.
 select is(
@@ -37,6 +37,13 @@ values (
   'posts/fixture/public-known-path.webp'
 );
 
+insert into storage.objects (id, bucket_id, name)
+values (
+  '30000000-0000-4000-8000-000000000002',
+  'zoid-media',
+  'avatars/10000000-0000-4000-8000-000000000001/fixture.webp'
+);
+
 set local role anon;
 
 select is(
@@ -48,7 +55,7 @@ select is(
 select throws_ok(
   $$
     insert into storage.objects (bucket_id, name)
-    values ('zoid-media', 'posts/fixture/anonymous-write.webp')
+    values ('zoid-media', 'avatars/fixture/anonymous-write.webp')
   $$,
   '42501'
 );
@@ -85,10 +92,22 @@ select is(
   'Authenticated clients retain access to the existing zoid-media object'
 );
 
+select is(
+  (
+    select count(*)
+    from storage.objects
+    where id = '30000000-0000-4000-8000-000000000002'
+      and bucket_id = 'zoid-media'
+      and name like 'avatars/%'
+  ),
+  1::bigint,
+  'Authenticated clients retain access to avatar objects in their bucket'
+);
+
 select throws_ok(
   $$
     insert into storage.objects (bucket_id, name)
-    values ('zoid-media', 'posts/fixture/authenticated-write.webp')
+    values ('zoid-media', 'avatars/fixture/authenticated-write.webp')
   $$,
   '42501'
 );

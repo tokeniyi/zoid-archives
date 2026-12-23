@@ -10,8 +10,8 @@ for (const key of required) {
 const url = process.env.SUPABASE_URL;
 const bucket = 'zoid-media';
 const suffix = randomUUID();
-const objectPath = `posts/ci-integration/${suffix}.webp`;
-const unsignedPath = `posts/ci-integration/direct-${suffix}.webp`;
+const objectPath = `avatars/ci-integration/${suffix}.webp`;
+const unsignedPath = `avatars/ci-integration/direct-${suffix}.webp`;
 const payload = Buffer.from('zoid-storage-integration');
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -50,7 +50,7 @@ try {
 
   const { data: listed, error: listError } = await anon.storage
     .from(bucket)
-    .list('posts/ci-integration', { search: suffix });
+    .list('avatars/ci-integration', { search: suffix });
   if (listError) {
     assert.ok(listError, 'Anonymous object listing must be denied');
   } else {

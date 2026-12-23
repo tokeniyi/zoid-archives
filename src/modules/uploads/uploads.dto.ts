@@ -1,6 +1,6 @@
 import { IsIn } from 'class-validator';
 
-export const UPLOAD_PURPOSES = ['posts', 'archives', 'events'] as const;
+export const UPLOAD_PURPOSES = ['posts', 'archives', 'events', 'avatars'] as const;
 export const UPLOAD_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export class CreateUploadSignatureDto {
