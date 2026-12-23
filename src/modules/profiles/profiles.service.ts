@@ -90,6 +90,10 @@ export class ProfilesService {
     if (typeof dto.location === 'string') update.location = dto.location;
     if (typeof dto.specialty === 'string') update.specialty = dto.specialty;
 
+    if (!Object.keys(update).length && typeof dto.avatarUrl !== 'string') {
+      throw new BadRequestException('At least one editable profile field is required.');
+    }
+
     const userClient = this.supabase.createUserClient(user.accessToken);
     let previousAvatarUrl: string | null = null;
     let nextAvatarPath: string | null = null;
