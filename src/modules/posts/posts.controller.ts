@@ -5,6 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { SupabaseAuthGuard } from '../auth/guards/supabase-auth.guard';
 import { OptionalSupabaseAuthGuard } from '../auth/guards/optional-supabase-auth.guard';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+import { CommentsService } from '../comments/comments.service';
 import { CreatePostCommentDto } from './dto/create-post-comment.dto';
 import { CreatePostDto } from './dto/create-post.dto';
 import { ListPostsQueryDto } from './dto/list-posts-query.dto';
@@ -13,7 +14,10 @@ import { PostsService } from './posts.service';
 
 @Controller()
 export class PostsController {
-  constructor(private readonly postsService: PostsService) {}
+  constructor(
+    private readonly postsService: PostsService,
+    private readonly commentsService: CommentsService,
+  ) {}
 
   @Get('posts')
   @UseGuards(OptionalSupabaseAuthGuard)
@@ -30,8 +34,26 @@ export class PostsController {
   }
 
   @Get('posts/:postId/comments')
-  listComments(@Param('postId', ParseUUIDPipe) postId: string, @Query() query: ListPostsQueryDto) {
-    return this.postsService.listComments(postId, query);
+  @UseGuards(OptionalSupabaseAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  listComments(
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Query() query: ListPostsQueryDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.commentsService.list('post', postId, query, user);
+  }
+
+  @Get('posts/:postId/comments/:commentId/replies')
+  @UseGuards(OptionalSupabaseAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  listReplies(
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Query() query: ListPostsQueryDto,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.commentsService.replies('post', postId, commentId, query, user);
   }
 
   @Post('posts')
@@ -63,7 +85,37 @@ export class PostsController {
     @Param('postId', ParseUUIDPipe) postId: string,
     @Body() dto: CreatePostCommentDto,
   ) {
-    return this.postsService.createComment(user, postId, dto);
+    return this.commentsService.create(user, 'post', postId, dto.content, dto.parentId);
+  }
+
+  @Delete('posts/:postId/comments/:commentId')
+  @UseGuards(SupabaseAuthGuard)
+  deleteComment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+  ) {
+    return this.commentsService.remove(user, 'post', postId, commentId);
+  }
+
+  @Put('posts/:postId/comments/:commentId/like')
+  @UseGuards(SupabaseAuthGuard)
+  likeComment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+  ) {
+    return this.commentsService.setLike(user, 'post', postId, commentId, true);
+  }
+
+  @Delete('posts/:postId/comments/:commentId/like')
+  @UseGuards(SupabaseAuthGuard)
+  unlikeComment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+  ) {
+    return this.commentsService.setLike(user, 'post', postId, commentId, false);
   }
 
   @Put('posts/:postId/like')

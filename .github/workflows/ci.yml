@@ -36,8 +36,20 @@ jobs:
       - name: Start local Supabase
         run: npx supabase start
 
+      - name: Verify forward migration preserves existing comments
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+          eval "$(npx supabase status -o env)"
+          npx supabase db reset --local --version 20261222100000 --no-seed
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/db-upgrade/gap2_pre_migration_fixture.sql
+          npx supabase migration up --local
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/db-upgrade/gap2_assert_migration_preservation.sql
+
       - name: Reset local database and apply all migrations
-        run: npx supabase db reset
+        run: npx supabase db reset --local
 
       - name: Run PostgreSQL integration tests
         run: npx supabase test db

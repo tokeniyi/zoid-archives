@@ -57,11 +57,14 @@ Both Community and Archives accept only these stored category slugs: `football`,
 |---|---|---|---|
 | GET | `/posts` | Public | Community-only feed; category/tag/author/cursor filters. |
 | GET | `/posts/:postId` | Public | Visible post details. |
-| GET | `/posts/:postId/comments` | Public | Visible comments. |
+| GET | `/posts/:postId/comments` | Public + optional bearer | Paginated top-level comments with reply/like metadata; invalid supplied token returns 401. |
 | POST | `/posts` | Member | Create post. |
 | PATCH | `/posts/:postId` | Member owner | Edit own post. |
 | DELETE | `/posts/:postId` | Member owner / Admin | Delete own post or admin-remove. |
-| POST | `/posts/:postId/comments` | Member | Comment. |
+| POST | `/posts/:postId/comments` | Member | Create a top-level comment or one-level reply with optional `parentId`. |
+| GET | `/posts/:postId/comments/:commentId/replies` | Public + optional bearer | Paginated replies for one top-level comment. |
+| DELETE | `/posts/:postId/comments/:commentId` | Comment owner | Soft-delete own comment or reply. |
+| PUT/DELETE | `/posts/:postId/comments/:commentId/like` | Member | Like/unlike a comment or reply. |
 | PUT/DELETE | `/posts/:postId/like` | Member | Like/unlike. |
 | PUT/DELETE | `/posts/:postId/repost` | Member | Repost/remove repost. |
 | PUT/DELETE | `/posts/:postId/bookmark` | Member | Bookmark/remove bookmark. |
@@ -86,11 +89,14 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 |---|---|---|---|
 | GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
 | GET | `/archives/:storyId` | Public | Published story details. |
-| GET | `/archives/:storyId/comments` | Public | Visible comments. |
+| GET | `/archives/:storyId/comments` | Public + optional bearer | Paginated top-level comments with reply/like metadata; invalid supplied token returns 401. |
 | POST | `/archives/submissions` | Member | Submit and immediately publish a story. |
 | PATCH | `/archives/:storyId` | Member owner | Edit own story. |
 | DELETE | `/archives/:storyId` | Member owner / Admin | Soft-delete own story or admin-remove. |
-| POST | `/archives/:storyId/comments` | Member | Comment. |
+| POST | `/archives/:storyId/comments` | Member | Create a top-level comment or one-level reply with optional `parentId`. |
+| GET | `/archives/:storyId/comments/:commentId/replies` | Public + optional bearer | Paginated replies for one top-level comment. |
+| DELETE | `/archives/:storyId/comments/:commentId` | Comment owner | Soft-delete own comment or reply. |
+| PUT/DELETE | `/archives/:storyId/comments/:commentId/like` | Member | Like/unlike a comment or reply. |
 | PUT/DELETE | `/archives/:storyId/like` | Member | Like/unlike. |
 | PUT/DELETE | `/archives/:storyId/bookmark` | Member | Bookmark/remove bookmark. |
 | PUT | `/archives/:storyId/read` | Member | Record reading history. |
@@ -106,7 +112,13 @@ The following public responses include `likeCount`, `commentCount` and `likedByM
 - `GET /posts` and `GET /posts/:postId`
 - `GET /archives` and `GET /archives/:storyId`
 
-`likeCount` is the number of unique member likes. `commentCount` includes every published row in the relevant comments table and excludes deleted Community comments and hidden Archive comments. The current schema has no separate parent/reply relationship; if a reply is stored as a comment row, it is included in the count. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
+`likeCount` is the number of unique member likes. `commentCount` includes all published top-level comments and replies and excludes deleted Community comments and hidden Archive comments. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
+
+Comment list and reply responses expose `replyCount`, `likeCount` and `likedByMe` for each comment/reply. The list and reply routes accept an optional bearer token; an invalid or expired supplied token returns 401. Because these responses include viewer-specific state, they return `Cache-Control: private, no-store`.
+
+Comment creation accepts `{ "content": "...", "parentId": "<top-level-comment-uuid>" }`; omit `parentId` for a top-level comment. Replies are limited to one level. The database rejects reply-to-reply, cross-post/cross-story, and deleted/hidden-parent attempts. Replies are fetched through the paginated `.../:commentId/replies` route using the same `limit` and opaque `cursor` convention as other lists.
+
+Comment likes are idempotent and unique per `(comment_id, user_id)`. A member can only create or remove their own like. Owners soft-delete their own comments/replies; deleted Community comments become `deleted` and Archive comments become `hidden`. A deleted top-level comment with published replies remains as a placeholder with `content`, `authorId` and `author` set to `null`; its live replies remain accessible. A deleted comment with no published replies is omitted. Deleted placeholders expose zero comment-like count and `likedByMe: false`.
 
 The API batches engagement aggregation for the returned page through a server-only database function. Browser roles cannot execute that function directly. Because the response contains viewer-specific state, these list/detail routes return `Cache-Control: private, no-store`.
 
@@ -114,13 +126,13 @@ The API batches engagement aggregation for the returned page through a server-on
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/reports` | Member | Report a published Community post or Archive story. |
+| POST | `/reports` | Member | Report a published post, Archive story, Community comment/reply or Archive comment/reply. |
 | GET | `/admin/reports` | Admin | Review reports. |
 | PATCH | `/admin/reports/:reportId` | Admin | Resolve/dismiss/action report. |
 | POST | `/admin/content/:contentType/:contentId/remove` | Admin | Soft-remove with reason and audit record. |
 | POST | `/admin/content/:contentType/:contentId/restore` | Admin | Restore if policy allows; audit action. |
 
-Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
+Content type is `post`, `archive_story`, `post_comment` or `archive_comment`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
 
 ## Events and RSVPs
 

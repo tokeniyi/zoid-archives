@@ -41,7 +41,8 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 | Table | Key columns | Constraints |
 |---|---|---|
 | `posts` | `id`, `author_id`, `content`, `category`, `image_path`, `hashtags text[]`, `status`, `deleted_at`, timestamps | Author FK; category CHECK constraint limited to `football`, `basketball`, `baseball`, `track`; status defaults to `published`; owner/admin deletion uses a soft-delete status transition. |
-| `post_comments` | `id`, `post_id`, `author_id`, `content`, `status`, timestamps | FKs to posts/profiles. |
+| `post_comments` | `id`, `post_id`, `author_id`, `parent_comment_id`, `content`, `status`, timestamps | FKs to posts/profiles; nullable parent composite FK `(parent_comment_id, post_id)` ensures same-post replies; database trigger allows only one reply level and requires an active top-level parent. Existing rows remain top-level. |
+| `post_comment_likes` | `comment_id`, `user_id`, `created_at` | Composite PK; likes Community comments/replies once per member. |
 | `post_likes` | `post_id`, `user_id`, `created_at` | Composite PK. |
 | `post_reposts` | `post_id`, `user_id`, `created_at` | Composite PK. |
 | `post_bookmarks` | `post_id`, `user_id`, `created_at` | Composite PK. |
@@ -52,7 +53,8 @@ Visitors have no profile row. Signup always produces a member profile. Never acc
 | Table | Key columns | Constraints |
 |---|---|---|
 | `archive_stories` | `id`, `author_id`, `title`, `location`, `story_year`, `category`, `kit`, `pull_quote`, `content`, `cover_image_path`, `status`, `deleted_at`, `featured`, timestamps | Author FK; category CHECK limited to `football`, `basketball`, `baseball` and `track`; `cover_image_path` is nullable; when present it must identify a non-empty object under the author's Storage namespace; status defaults to `published`; owner deletion and admin moderation use soft status transitions. |
-| `archive_comments` | `id`, `story_id`, `author_id`, `content`, `status`, timestamps | FKs to stories/profiles. |
+| `archive_comments` | `id`, `story_id`, `author_id`, `parent_comment_id`, `content`, `status`, timestamps | FKs to stories/profiles; nullable parent composite FK `(parent_comment_id, story_id)` ensures same-story replies; database trigger allows only one reply level and requires an active top-level parent. Existing rows remain top-level. |
+| `archive_comment_likes` | `comment_id`, `user_id`, `created_at` | Composite PK; likes Archive comments/replies once per member. |
 | `archive_likes` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_bookmarks` | `story_id`, `user_id`, `created_at` | Composite PK. |
 | `archive_reads` | `story_id`, `user_id`, `first_read_at`, `last_read_at` | Composite PK; upsert last-read time. |
@@ -63,8 +65,8 @@ Do not model Archive stories as Community posts or as a subtype of posts.
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `content_reports` | `id`, nullable `reporter_id`, `target_type`, `target_id`, `reason`, `details`, `status`, `reviewed_by`, `reviewed_at`, `resolution_note`, timestamps | target type `post/archive_story`; status `open/reviewed/dismissed/actioned`; validate target existence in service/trigger. |
-| `admin_audit_logs` | `id`, `admin_id`, `action`, `target_type`, `target_id`, `reason`, `metadata jsonb`, `created_at` | Append-only record for moderation and event-management actions; no public read. |
+| `content_reports` | `id`, nullable `reporter_id`, `target_type`, `target_id`, `reason`, `details`, `status`, `reviewed_by`, `reviewed_at`, `resolution_note`, timestamps | target type `post/archive_story/post_comment/archive_comment`; status `open/reviewed/dismissed/actioned`; validate target existence in service/trigger. |
+| `admin_audit_logs` | `id`, `admin_id`, `action`, `target_type`, `target_id`, `reason`, `metadata jsonb`, `created_at` | Append-only record for content, comment and event moderation actions; comment actions include `comment_removed`/`comment_restored`; no public read. |
 
 Authenticated members may select only the `id` of reports they submitted. This column-level grant plus an own-reporter RLS policy allows report creation to return the database-generated identifier without exposing report details or other members’ reports.
 
@@ -101,9 +103,11 @@ The public `zoid-media` bucket accepts JPEG, PNG and WebP images up to 5 MiB. Pu
 ## Indexes
 
 - `posts(status, created_at desc, id desc)`, `posts(category, status, created_at desc)`, `posts(author_id, created_at desc)`.
-- `post_comments(post_id, status, created_at)`.
+- `post_comments(post_id, status, created_at, id)` for top-level feeds; `post_comments(parent_comment_id, created_at, id)` for replies.
+- `post_comment_likes(user_id, created_at)`.
 - `archive_stories(status, created_at desc, id desc)`, `archive_stories(category, status, created_at desc)`, `archive_stories(author_id, created_at desc)`.
-- `archive_comments(story_id, status, created_at)`.
+- `archive_comments(story_id, status, created_at, id)` for top-level feeds; `archive_comments(parent_comment_id, created_at, id)` for replies.
+- `archive_comment_likes(user_id, created_at)`.
 - `events(status, starts_at)`.
 - `event_rsvps(event_id, status)`, `event_rsvps(user_id, status)`.
 - `content_reports(status, created_at desc)`, `content_reports(target_type, target_id)`.
@@ -115,7 +119,7 @@ Enable RLS on all application tables.
 - Public select only published/non-removed posts, stories, events and safe profile fields.
 - Post/story insert requires authenticated profile and author ID = `auth.uid()`; server sets published status.
 - Post/story edits are owner-scoped and column-restricted. Authors may read their own soft-deleted Community posts to confirm the caller-scoped update response; those rows remain hidden from other members and public readers. Owner soft deletion is a separate caller-scoped transition: `authenticated` receives only the required `status`, `deleted_at` and `updated_at` update privileges, and RLS requires the existing row to be the caller's published, non-deleted post and the resulting row to remain caller-owned with `status = 'deleted'` and non-null `deleted_at`. Administrator removal uses the server-only `moderate_content` function so the content transition and append-only audit insert are atomic.
-- Comments publicly readable only under public parent content; authenticated author-only inserts.
+- Comments publicly readable only under public parent content; authenticated inserts derive `author_id` from `auth.uid()`. `parent_comment_id` is nullable for top-level comments and database-enforced for one-level same-content replies. Comment likes are unique per member/comment and RLS restricts insert/delete to the caller. Owners can soft-delete only their own comments/replies. The service-only `get_comment_page` function batches pagination, reply counts and like state and returns redacted placeholders for deleted top-level comments that still have live replies; deleted comments without live replies are hidden. The service-only `moderate_comment` function applies admin removal/restoration and writes the audit row atomically.
 - Interaction writes are scoped to `auth.uid()`; follows require follower = `auth.uid()`.
 - Reports are inserted under approved policy; only admin reads/reviews/resolves.
 - Audit logs have no public read/write; trusted admin server path only.
