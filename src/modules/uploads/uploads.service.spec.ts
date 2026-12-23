@@ -33,6 +33,21 @@ describe('UploadsService', () => {
     expect(result.data.bucket).toBe('zoid-media');
   });
 
+  it('issues a server-generated avatar path in the verified user folder with a 2 MiB limit', async () => {
+    const result = await service.sign(member, { purpose: 'avatars', contentType: 'image/png' });
+    const path = createSignedUploadUrl.mock.calls[0][0];
+    expect(path).toMatch(new RegExp('^avatars/' + member.id + '/[0-9a-f-]+\\.png$'));
+    expect(createSignedUploadUrl).toHaveBeenCalledWith(path, { upsert: false });
+    expect(result.data.maxFileSizeBytes).toBe(2 * 1024 * 1024);
+    expect(result.data.contentType).toBe('image/png');
+    expect(result.data.bucket).toBe('zoid-media');
+  });
+
+  it('keeps the 5 MiB limit for non-avatar uploads', async () => {
+    const result = await service.sign(member, { purpose: 'posts', contentType: 'image/jpeg' });
+    expect(result.data.maxFileSizeBytes).toBe(5 * 1024 * 1024);
+  });
+
   it('rejects unsupported content types before contacting Storage', async () => {
     await expect(service.sign(member, { purpose: 'posts', contentType: 'image/gif' as any })).rejects.toBeInstanceOf(BadRequestException);
     expect(createSignedUploadUrl).not.toHaveBeenCalled();

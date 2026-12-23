@@ -5,6 +5,8 @@ import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interfa
 import { CreateUploadSignatureDto } from './uploads.dto';
 
 const BUCKET = 'zoid-media';
+const DEFAULT_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const AVATAR_MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -16,7 +18,7 @@ export class UploadsService {
   constructor(private readonly db: SupabaseService) {}
 
   async sign(user: AuthenticatedUser, dto: CreateUploadSignatureDto) {
-    if (!['posts', 'archives', 'events'].includes(dto.purpose)) {
+    if (!['posts', 'archives', 'events', 'avatars'].includes(dto.purpose)) {
       throw new BadRequestException('Unsupported upload purpose.');
     }
     const extension = EXTENSIONS[dto.contentType];
@@ -35,7 +37,9 @@ export class UploadsService {
         bucket: BUCKET,
         path,
         contentType: dto.contentType,
-        maxFileSizeBytes: 5 * 1024 * 1024,
+        maxFileSizeBytes: dto.purpose === 'avatars'
+          ? AVATAR_MAX_FILE_SIZE_BYTES
+          : DEFAULT_MAX_FILE_SIZE_BYTES,
         signedUrl: data.signedUrl,
         token: data.token,
       },
