@@ -493,7 +493,7 @@ async function main() {
   const replacementImage = await fetch(replacementUrl, { cache: 'no-store' });
   assert.equal(replacementImage.status, 200);
   const otherAvatarAfterReplacement = await fetchAvatarObject(otherAvatar.path);
-  assert.equal(otherAvatarAfterReplacement.status, 200, 'Replacing an avatar must not delete another user's object.');
+  assert.equal(otherAvatarAfterReplacement.status, 200, "Replacing an avatar must not delete another user's object.");
 
   const otherAuthorStory = await request('/archives/submissions', {
     method: 'POST',
