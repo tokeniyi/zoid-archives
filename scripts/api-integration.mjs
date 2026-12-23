@@ -463,7 +463,7 @@ async function main() {
     expectedStatus: 400,
   });
   const otherAvatarStillExists = await fetchAvatarObject(otherAvatar.path);
-  assert.equal(otherAvatarStillExists.status, 200, 'Rejecting another user's path must not delete their object.');
+  assert.equal(otherAvatarStillExists.status, 200, "Rejecting another user's path must not delete their object.");
 
   // Browser roles cannot bypass the signed flow, and anonymous listing remains denied.
   const directWritePath = `avatars/${createdUser.id}/direct-${randomUUID()}.png`;
