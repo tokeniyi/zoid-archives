@@ -18,7 +18,7 @@ describe('ContactService', () => {
     service = new ContactService(db as SupabaseService);
   });
 
-  it('submits a normalized enquiry using a hashed connection address', async () => {
+  it('submits a normalized enquiry using a hash of the effective client IP', async () => {
     db.admin.rpc.mockResolvedValue({
       data: { rateLimited: false, data: { id: '22222222-2222-4222-8222-222222222222', status: 'open', created_at: '2026-12-17T12:00:00Z' } },
       error: null,

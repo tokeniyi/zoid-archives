@@ -8,8 +8,8 @@ import { CreateContactMessageDto, UpdateContactMessageDto } from './contact.dto'
 export class ContactService {
   constructor(private readonly db: SupabaseService) {}
 
-  async create(dto: CreateContactMessageDto, remoteAddress: string) {
-    const ipHash = createHash('sha256').update(remoteAddress || 'unknown').digest('hex');
+  async create(dto: CreateContactMessageDto, clientIpAddress: string) {
+    const ipHash = createHash('sha256').update(clientIpAddress || 'unknown').digest('hex');
     const { data, error } = await this.db.admin.rpc('submit_contact_message', {
       p_ip_hash: ipHash,
       p_name: dto.name.trim(),

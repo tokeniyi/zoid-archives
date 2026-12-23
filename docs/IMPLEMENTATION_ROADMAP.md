@@ -62,7 +62,7 @@ Public contact intake with validation and PostgreSQL-enforced rate limiting; adm
 Approved Contact rules:
 - Required `name` (2–100 characters), `email` (valid email, max 254), `topic` (2–120) and `message` (10–5,000).
 - Enquiry statuses: `open`, `in_progress`, `resolved`.
-- Maximum 5 submissions per connection IP address per fixed one-hour window, anchored on the first submission. PostgreSQL enforces this atomically across API instances; only a SHA-256 digest is retained for rate limiting.
+- Maximum 5 submissions per effective client IP per fixed one-hour window, anchored on the first submission. PostgreSQL enforces this atomically across API instances; only a SHA-256 digest is retained. The socket peer is the default; a valid `X-Real-IP` is used only when `TRUST_RAILWAY_PROXY=true`. Never use `X-Forwarded-For`. Because private-network traffic bypasses Railway's public edge and can forge `X-Real-IP`, enabling the setting requires trusting all callers that can reach the service.
 
 Approved Upload rules:
 - Bucket `zoid-media` is public for known-path downloads; anonymous listing is denied while authenticated listing is retained; 5 MiB maximum object size.
