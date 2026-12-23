@@ -7,7 +7,9 @@ NestJS REST API for ZOID community, athlete archives, events and contact.
 ## Contact and media upload rules
 
 - Public contact form requires a name (2–100 chars), valid email (max 254), topic (2–120 chars) and message (10–5,000 chars).
-- Contact submissions are limited to 5 per connection IP address per fixed one-hour window, anchored on the first submission. The database enforces the limit atomically and stores only a SHA-256 IP digest for rate limiting.
+- Contact submissions are limited to 5 per client IP per fixed one-hour window, anchored on the first submission. PostgreSQL enforces the limit atomically and stores only a SHA-256 IP digest.
+- By default, the API uses the socket peer address. Set `TRUST_RAILWAY_PROXY=true` only when the API is reached through Railway's public HTTP edge and every other caller that can reach the listener is trusted. Railway overwrites `X-Real-IP` on public-edge requests; the API accepts it only when it is a single valid IP address. `X-Forwarded-For` is never used. A missing or malformed `X-Real-IP`, or a disabled setting, falls back to the socket address.
+- Railway private-network traffic does not pass through the public edge and can therefore forge `X-Real-IP`. Enabling this setting trusts private callers in the same Railway project/environment as well; keep it disabled unless those callers are trusted.
 - Enquiry statuses are `open`, `in_progress` and `resolved`; only admins can read or update enquiries.
 - Images use the public `zoid-media` bucket, allow JPEG/PNG/WebP only, and are limited to 5 MiB. Public downloads by known object path are allowed; anonymous object listing is denied. Authenticated users retain object listing access.
 - Upload purposes are `posts`, `archives` and `events`. The API creates paths scoped to the verified user and issues path-bound signed upload URLs. Browser-role direct writes are denied.

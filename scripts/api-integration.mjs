@@ -16,13 +16,14 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 let server;
 
-async function request(path, { method = 'GET', body, token, expectedStatus = method === 'POST' ? 201 : 200, expectNoStore = false } = {}) {
+async function request(path, { method = 'GET', body, token, extraHeaders = {}, expectedStatus = method === 'POST' ? 201 : 200, expectNoStore = false } = {}) {
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers: {
       apikey: anonKey,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...extraHeaders,
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
@@ -58,6 +59,7 @@ async function main() {
       PORT: process.env.PORT ?? '3100',
       API_PREFIX: process.env.API_PREFIX ?? 'api/v1',
       CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+      TRUST_RAILWAY_PROXY: process.env.TRUST_RAILWAY_PROXY ?? 'false',
     },
   });
 
@@ -87,6 +89,30 @@ async function main() {
   assert.equal(loginResponse.status, 200, `Could not authenticate local test user: ${loginText}`);
   const session = JSON.parse(loginText);
   assert.ok(session.access_token, 'Password grant should return an access token.');
+
+  // The public contact route must rate-limit by the effective client address.
+  // X-Forwarded-For changes on every request and must never change the rate-limit key.
+  const submitContactForIp = (realIp, sequence, expectedStatus = 201) =>
+    request('/contact/messages', {
+      method: 'POST',
+      body: {
+        name: 'Rate Limit Test',
+        email: `rate-limit-${sequence}-${randomUUID()}@example.test`,
+        topic: 'Rate limit integration',
+        message: 'Testing the contact endpoint IP rate limit behaviour.',
+      },
+      expectedStatus,
+      extraHeaders: {
+        'X-Real-IP': realIp,
+        'X-Forwarded-For': `198.51.100.${sequence}`,
+      },
+    });
+
+  for (let sequence = 1; sequence <= 5; sequence += 1) {
+    await submitContactForIp('203.0.113.10', sequence);
+  }
+  await submitContactForIp('203.0.113.10', 6, 429);
+  await submitContactForIp('203.0.113.11', 7);
 
   await request('/posts', { method: 'POST', body: { content: 'HTTP integration post', category: 'football' }, expectedStatus: 401 });
   await request('/posts', { token: 'invalid-access-token', expectedStatus: 401 });
