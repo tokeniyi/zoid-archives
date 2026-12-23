@@ -336,7 +336,7 @@ async function main() {
   const validJpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00, 0x01]);
   const avatarPublicUrl = (path) => anonymousStorage.storage.from(avatarBucket).getPublicUrl(path).data.publicUrl;
   const fetchAvatarObject = (path) => fetch(avatarPublicUrl(path), { cache: 'no-store' });
-  const createAvatarUpload = async (token, contentType = 'image/png') => {
+  const createAvatarUpload = async (token, contentType = 'image/png', expectedUserId = createdUser.id) => {
     const signed = await request('/uploads/sign', {
       method: 'POST',
       token,
@@ -348,6 +348,10 @@ async function main() {
       signed.data.path,
       /^avatars\/[0-9a-f-]{36}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i,
       'The API must generate an avatar path under the verified user folder.',
+    );
+    assert.ok(
+      signed.data.path.startsWith(`avatars/${expectedUserId}/`),
+      'The server must scope the signed path to the verified bearer-token user.',
     );
     return signed.data;
   };
@@ -450,7 +454,7 @@ async function main() {
   });
 
   // Another member's object must not be attachable or deletable by this member.
-  const otherAvatar = await createAvatarUpload(otherSession.access_token);
+  const otherAvatar = await createAvatarUpload(otherSession.access_token, 'image/png', otherCreatedUser.id);
   await uploadAvatar(otherAvatar, validPng, 'image/png');
   await request('/profiles/me', {
     method: 'PATCH',

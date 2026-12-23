@@ -274,9 +274,7 @@ export class ProfilesService {
     const expected = new URL(expectedUrl);
     if (
       parsed.origin !== expected.origin ||
-      parsed.pathname !== expected.pathname ||
-      parsed.search ||
-      parsed.hash
+      parsed.pathname !== expected.pathname
     ) {
       throw new BadRequestException('The avatar URL is not a canonical zoid-media public URL.');
     }

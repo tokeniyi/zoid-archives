@@ -170,11 +170,15 @@ describe('ProfilesService avatar validation', () => {
     jest.restoreAllMocks();
   });
 
-  it.each([
+  const validImageSignatures: Array<[string, string, Buffer]> = [
     ['JPEG', 'jpg', Buffer.from([0xff, 0xd8, 0xff, 0x00])],
     ['PNG', 'png', pngBytes],
     ['WebP', 'webp', Buffer.from('RIFF0000WEBP')],
-  ])('accepts a stored %s whose signature matches its generated extension', async (_label, extension, bytes) => {
+  ];
+
+  it.each(validImageSignatures)(
+    'accepts a stored %s whose signature matches its generated extension',
+    async (_label, extension, bytes) => {
     const path = `avatars/${userId}/33333333-3333-4333-8333-333333333333.${extension}`;
     const avatarUrl = urlFor(path);
     const h = buildHarness(null, bytes);
