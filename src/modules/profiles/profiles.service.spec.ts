@@ -278,6 +278,28 @@ describe('ProfilesService avatar validation', () => {
     expect(h.remove).not.toHaveBeenCalledWith([oldPath]);
   });
 
+  it('clears the avatar and deletes the previous uploaded file only after a successful removal', async () => {
+    const oldPath = `avatars/${userId}/33333333-3333-4333-8333-333333333333.png`;
+    const h = buildHarness(urlFor(oldPath), pngBytes);
+
+    await h.service.updateOwnProfile(user, { avatarUrl: '' });
+
+    expect(h.update).toHaveBeenCalledWith({ avatar_url: null });
+    expect(h.fetchMock).not.toHaveBeenCalled();
+    expect(h.order).toEqual(['profile-update', 'profile-update-result', 'storage-remove']);
+    expect(h.remove).toHaveBeenCalledWith([oldPath]);
+  });
+
+  it('keeps the uploaded avatar file when removing the avatar fails', async () => {
+    const oldPath = `avatars/${userId}/33333333-3333-4333-8333-333333333333.png`;
+    const h = buildHarness(urlFor(oldPath), pngBytes, { updateError: { message: 'write rejected' } });
+
+    await expect(h.service.updateOwnProfile(user, { avatarUrl: '' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+
+    expect(h.remove).not.toHaveBeenCalled();
+  });
+
   it('accepts a preset gradient cover without contacting Storage', async () => {
     const preset = 'linear-gradient(135deg,#2c3340,#7f8fa6)';
     const h = buildHarness(null, null);

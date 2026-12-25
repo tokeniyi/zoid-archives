@@ -117,7 +117,12 @@ export class ProfilesService {
       if (profileError || !existingProfile) throw new NotFoundException('Profile not found.');
       previousAvatarUrl = existingProfile.avatar_url ?? null;
 
-      if (dto.avatarUrl !== previousAvatarUrl) {
+      if (dto.avatarUrl === '') {
+        // Removing the avatar: clear the column; the previous uploaded
+        // file is deleted after the update succeeds (below), so no
+        // orphaned objects keep taking up Storage space.
+        update.avatar_url = null as unknown as string;
+      } else if (dto.avatarUrl !== previousAvatarUrl) {
         const candidatePath = this.extractMediaStoragePath(dto.avatarUrl);
         if (candidatePath && this.isValidMediaPathForUser(candidatePath, 'avatars', user.id)) {
           await this.verifyMediaObject(candidatePath, user.id, 'avatars', AVATAR_MAX_FILE_SIZE_BYTES);
@@ -134,11 +139,14 @@ export class ProfilesService {
             'New avatars must use a server-issued upload in your own avatar folder.',
           );
         }
+        update.avatar_url = dto.avatarUrl;
       }
       // Unchanged legacy URLs are intentionally grandfathered. New URLs must
       // always pass the signed-path, ownership, size and signature checks.
 
-      update.avatar_url = dto.avatarUrl;
+      if (dto.avatarUrl !== '' && dto.avatarUrl === previousAvatarUrl) {
+        update.avatar_url = dto.avatarUrl;
+      }
     }
 
     if (typeof dto.cover === 'string') {
@@ -210,7 +218,10 @@ export class ProfilesService {
       throw new BadRequestException('Unable to update profile.');
     }
 
-    if (nextAvatarPath) {
+    // A replaced or removed uploaded avatar is deleted only after the
+    // profile row has been updated successfully, freeing the Storage
+    // space. Legacy/external URLs have no object to delete.
+    if (previousAvatarUrl && previousAvatarUrl !== dto.avatarUrl) {
       const previousAvatarPath = previousAvatarUrl
         ? this.tryExtractMediaStoragePath(previousAvatarUrl)
         : null;

@@ -44,4 +44,15 @@ describe('UpdateProfileDto', () => {
     const dto = plainToInstance(UpdateProfileDto, { cover: '' });
     await expect(validate(dto, { whitelist: true, forbidNonWhitelisted: true })).resolves.toHaveLength(0);
   });
+
+  it('accepts an empty avatarUrl to remove the avatar', async () => {
+    const dto = plainToInstance(UpdateProfileDto, { avatarUrl: '' });
+    await expect(validate(dto, { whitelist: true, forbidNonWhitelisted: true })).resolves.toHaveLength(0);
+  });
+
+  it('still rejects a non-URL avatarUrl', async () => {
+    const dto = plainToInstance(UpdateProfileDto, { avatarUrl: 'not a url' });
+    const errors = await validate(dto);
+    expect(errors.some((error) => error.property === 'avatarUrl')).toBe(true);
+  });
 });

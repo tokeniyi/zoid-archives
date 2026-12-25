@@ -104,3 +104,43 @@ Keep domain tables within their feature modules; no module per join table.
 ## Definition of done
 
 Each feature has migrations/constraints/indexes, RLS enabled and tested, validated DTOs, ownership/role checks, API docs, unit/e2e coverage and frontend integration. Public read paths tested unauthenticated; protected operations tested as visitor/member/admin. Owner edit/delete, both event registration modes, and RSVP capacity concurrency for registration-required events are explicit acceptance tests.
+
+## Frontend cross-cutting states and categories (implemented on `feat/empty-loading-categories`)
+
+These items are implemented in the frontend now, ahead of the posts/archives backend integration (Phases 3, 4 and 7), so the UI contract is settled before the APIs land.
+
+### Empty states
+
+A single reusable `EmptyState` component (`frontend/client/src/components/prototype/EmptyState.tsx`) renders the centered icon, serif heading, muted message and one optional action button, with a compact variant for inline/filtered contexts. It is used for: landing Archives and Community sections with no content, the Communities feed (all posts and per-category), the Archives feed (all stories and per-category), the Events placeholder, and the Profile Notes/Archives tabs for a user with nothing yet. Filtered empty states offer a "View all" action that clears the filter; signed-out landing empty states route to sign-up instead of dead-ending. Rule for future screens: any list, feed, tab or search that can legitimately return zero items must render `EmptyState`, never a blank area.
+
+### Loading states
+
+A reusable loading system lives in `frontend/client/src/components/prototype/LoadingState.tsx` and is applied at every place work is actually in flight:
+
+- `LoadingBlock` (spinner plus label) covers the initial page load in `App.tsx` while the session restore settles, so a signed-in reload never flashes the signed-out landing page.
+- `Spinner` is used inline in buttons that start async work: profile save, sign-in, Google redirect, password reset, password update, account creation, and the "Load more" buttons.
+- `SkeletonCard`, `SkeletonGrid` and `SkeletonList` are content-shaped shimmer placeholders ready for data fetching. They are intentionally not shown against today's local demo data, because auth restore is not a content fetch; the posts/archives integration items (Phases 3, 4, 7) must show skeletons while their real requests are pending, driven by the context `loadingContent` / `withLoading` helper, and clear them on success or error.
+- Buttons that are waiting are disabled (`.btn[disabled]`) so an action cannot be fired twice.
+
+Rule for future work: any fetch, submit or upload must expose a loading state through these components; page loads use `LoadingBlock`, list loads use skeletons, and actions use a disabled button with an inline spinner.
+
+### Community categories and dropdown-only selection
+
+Communities now has categories on par with Archives. Each section owns an independent filter (`communityCat` for Communities, `archiveCat` for Archives and the landing Archives section; the landing Community section follows the community filter). The category pills list "All" plus every category in use, and selecting a pill filters only its own section.
+
+Category selection is dropdown-only everywhere content is created: the community composer and the archive story form both use a `<select>` of sport categories. Users never type a category name. The option list is the built-in sport list plus any additional categories present in existing content, deduplicated case-insensitively (`SPORT_CATEGORIES`, `normalizeCategory` and `categoriesInUse` in `frontend/client/src/lib/zoidData.ts`), so a category the backend later creates appears in the dropdowns and pills automatically, with no duplicate "football" / "Football" / " football " variants. New posts and stories store the normalized dropdown selection.
+
+Known backend gap to close when the posts/archives frontend integration lands: the backend DTOs currently restrict `category` to the fixed values `football`, `basketball`, `baseball`, `track` (plus `general` as a query filter) in `backend/src/modules/posts/dto/create-post.dto.ts`, `update-post.dto.ts`, `list-posts-query.dto.ts` and `backend/src/modules/archives/archives.dto.ts`. Those enums must be relaxed to accept the full sport-category list (and any server-created categories) before the dropdown values can be sent to the API; `general` stays a filter-only value, never a stored category.
+
+## Future feature branch: automatic content categorization
+
+This is a separate future branch, not part of the work above. The idea: when a member publishes a community post or an archive story, the backend automatically categorizes the content and, where needed, registers a new category so the content appears under the right filter with its pill/dropdown entry created automatically.
+
+Recommended cost-effective design, in phases:
+
+1. **Deterministic rules first (no AI cost).** On publish, a server-side categorizer scores the title, body and hashtags against a sport keyword dictionary (team names, player names, common terms per sport). The highest-scoring category above a confidence threshold wins; ties and low scores fall back to the category the creator picked in the dropdown, so the creator's choice always remains a valid override. This covers the large majority of posts at zero marginal cost and with predictable behaviour.
+2. **Categories table, created lazily.** Add a `categories` table (`id`, `slug` unique and normalized lowercase, `display_name`, `source` of `seed` / `manual` / `auto`, `created_at`). Posts and archive stories reference it by `category_id` (keeping the slug denormalized or joined for reads). The categorizer upserts the winning category by slug, so a genuinely new category is created exactly once and immediately appears in the frontend dropdowns and pills, which already derive their options from content plus the built-in list. Do not build a separate taxonomy/admin UI until there is real volume to manage; the table plus upsert is enough. Seeding the initial sport rows keeps slugs stable from day one.
+3. **Optional intelligence later, only where rules are unsure.** If low-confidence posts become common, add an LLM or embedding classifier invoked only for those posts (never for every publish), with the same fallback to the creator's dropdown choice. Cache results by content hash so re-saves and edits do not re-pay. Log the chosen category, confidence and source (`rules`, `model`, `creator`) on the content row for audit and later tuning.
+4. **Safety rails.** Auto-created categories start visible (publishing is immediate per the approved decisions) but every auto-categorization is reversible: owners can re-categorize from the same dropdown, and admins can merge or remove a category later, which re-points its content by slug. Rate-limit and length-limit the text the categorizer reads, and never let categorization block or fail publishing — on any categorizer error, store the creator's chosen category and continue.
+
+Sequencing: this branch should land after the posts/archives backend integration (Phases 3, 4, 7) and after the DTO category enums are relaxed as noted above, since it builds directly on the stored `category_id` and the dropdown contract. Until then, the creator's dropdown selection is the stored category, which keeps the feature a drop-in enhancement rather than a migration.

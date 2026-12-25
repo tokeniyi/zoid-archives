@@ -1,4 +1,5 @@
 import { IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { ValidateIf } from 'class-validator';
 
 /** Gradient covers the frontend offers as presets (see `COVERS` in zoidData.ts). */
 export const PROFILE_COVER_PRESETS = [
@@ -24,7 +25,13 @@ export class UpdateProfileDto {
   @MaxLength(80)
   displayName?: string;
 
+  /**
+   * Avatar: a canonical zoid-media public URL for an object in the
+   * caller's own `avatars/` folder (verified in ProfilesService), or
+   * an empty string to remove the avatar (the stored file is deleted).
+   */
   @IsOptional()
+  @ValidateIf((_o, v) => v !== '')
   @IsString()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(2048)
