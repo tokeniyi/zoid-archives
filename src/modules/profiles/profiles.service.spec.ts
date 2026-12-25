@@ -86,13 +86,20 @@ describe('ProfilesService avatar validation', () => {
   function buildHarness(
     currentAvatarUrl: string | null,
     storedBytes: Buffer | null,
-    options: { responseStatus?: number; updateError?: unknown } = {},
+    options: { responseStatus?: number; updateError?: unknown; currentCoverUrl?: string | null } = {},
   ) {
     const order: string[] = [];
+    const currentCoverUrl = options.currentCoverUrl ?? null;
     const currentProfileQuery = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      maybeSingle: jest.fn().mockResolvedValue({ data: { avatar_url: currentAvatarUrl }, error: null }),
+      maybeSingle: jest.fn().mockImplementation(async () => {
+        const selected = currentProfileQuery.select.mock.calls.at(-1)?.[0] as string | undefined;
+        if (selected?.includes('cover_url')) {
+          return { data: { cover_url: currentCoverUrl }, error: null };
+        }
+        return { data: { avatar_url: currentAvatarUrl }, error: null };
+      }),
     };
     const updateBuilder = {
       eq: jest.fn().mockReturnThis(),
@@ -106,6 +113,7 @@ describe('ProfilesService avatar validation', () => {
             username: 'member',
             display_name: 'Member',
             avatar_url: update.mock.calls[0]?.[0]?.avatar_url ?? currentAvatarUrl,
+            cover_url: update.mock.calls[0]?.[0]?.cover_url ?? currentCoverUrl,
             bio: update.mock.calls[0]?.[0]?.bio ?? null,
             phone: null,
             location: null,
@@ -268,5 +276,68 @@ describe('ProfilesService avatar validation', () => {
 
     expect(h.remove).toHaveBeenCalledWith([newPath]);
     expect(h.remove).not.toHaveBeenCalledWith([oldPath]);
+  });
+
+  it('accepts a preset gradient cover without contacting Storage', async () => {
+    const preset = 'linear-gradient(135deg,#2c3340,#7f8fa6)';
+    const h = buildHarness(null, null);
+
+    const result = await h.service.updateOwnProfile(user, { cover: preset });
+
+    expect(h.update).toHaveBeenCalledWith({ cover_url: preset });
+    expect(result.data.coverUrl).toBe(preset);
+    expect(h.fetchMock).not.toHaveBeenCalled();
+    expect(h.remove).not.toHaveBeenCalled();
+  });
+
+  it('accepts a verified uploaded cover in the caller covers folder', async () => {
+    const path = `covers/${userId}/33333333-3333-4333-8333-333333333333.png`;
+    const coverUrl = urlFor(path);
+    const h = buildHarness(null, pngBytes);
+
+    const result = await h.service.updateOwnProfile(user, { cover: coverUrl });
+
+    expect(h.update).toHaveBeenCalledWith({ cover_url: coverUrl });
+    expect(result.data.coverUrl).toBe(coverUrl);
+    expect(h.remove).not.toHaveBeenCalled();
+  });
+
+  it('clears the cover when an empty string is supplied', async () => {
+    const h = buildHarness(null, null);
+
+    await h.service.updateOwnProfile(user, { cover: '' });
+
+    expect(h.update).toHaveBeenCalledWith({ cover_url: null });
+  });
+
+  it('rejects an uploaded cover from another member folder without reading it', async () => {
+    const path = `covers/${otherUserId}/33333333-3333-4333-8333-333333333333.png`;
+    const h = buildHarness(null, pngBytes);
+
+    await expect(h.service.updateOwnProfile(user, { cover: urlFor(path) }))
+      .rejects.toBeInstanceOf(BadRequestException);
+
+    expect(h.fetchMock).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects an external cover URL', async () => {
+    const h = buildHarness(null, pngBytes);
+
+    await expect(h.service.updateOwnProfile(user, { cover: 'https://example.com/cover.png' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
+  it('removes the previous uploaded cover only after a successful replacement', async () => {
+    const oldPath = `covers/${userId}/33333333-3333-4333-8333-333333333333.png`;
+    const newPath = `covers/${userId}/44444444-4444-4444-8444-444444444444.png`;
+    const h = buildHarness(null, pngBytes, { currentCoverUrl: urlFor(oldPath) });
+
+    await h.service.updateOwnProfile(user, { cover: urlFor(newPath) });
+
+    expect(h.order).toEqual(['profile-update', 'profile-update-result', 'storage-remove']);
+    expect(h.remove).toHaveBeenCalledWith([oldPath]);
   });
 });

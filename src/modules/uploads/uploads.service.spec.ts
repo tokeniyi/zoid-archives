@@ -48,6 +48,13 @@ describe('UploadsService', () => {
     expect(result.data.maxFileSizeBytes).toBe(5 * 1024 * 1024);
   });
 
+  it('issues a server-generated cover path in the verified user folder with a 5 MiB limit', async () => {
+    const result = await service.sign(member, { purpose: 'covers', contentType: 'image/webp' });
+    const path = createSignedUploadUrl.mock.calls[0][0];
+    expect(path).toMatch(new RegExp('^covers/' + member.id + '/[0-9a-f-]+\\.webp$'));
+    expect(result.data.maxFileSizeBytes).toBe(5 * 1024 * 1024);
+  });
+
   it('rejects unsupported content types before contacting Storage', async () => {
     await expect(service.sign(member, { purpose: 'posts', contentType: 'image/gif' as any })).rejects.toBeInstanceOf(BadRequestException);
     expect(createSignedUploadUrl).not.toHaveBeenCalled();

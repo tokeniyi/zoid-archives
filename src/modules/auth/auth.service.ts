@@ -41,7 +41,7 @@ export class AuthService {
     const userClient = this.supabase.createUserClient(user.accessToken);
     const { data, error } = await userClient
       .from('profiles')
-      .select('id, username, display_name, avatar_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at')
+      .select('id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at')
       .eq('id', user.id)
       .single();
 
@@ -57,6 +57,7 @@ export class AuthService {
         username: data.username,
         displayName: data.display_name,
         avatarUrl: data.avatar_url,
+        coverUrl: data.cover_url ?? null,
         bio: data.bio,
         phone: data.phone,
         location: data.location,

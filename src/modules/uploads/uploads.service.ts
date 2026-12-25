@@ -18,7 +18,7 @@ export class UploadsService {
   constructor(private readonly db: SupabaseService) {}
 
   async sign(user: AuthenticatedUser, dto: CreateUploadSignatureDto) {
-    if (!['posts', 'archives', 'events', 'avatars'].includes(dto.purpose)) {
+    if (!['posts', 'archives', 'events', 'avatars', 'covers'].includes(dto.purpose)) {
       throw new BadRequestException('Unsupported upload purpose.');
     }
     const extension = EXTENSIONS[dto.contentType];

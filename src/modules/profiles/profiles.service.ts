@@ -9,13 +9,15 @@ import {
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ListProfilesQueryDto } from './dto/list-profiles-query.dto';
-import { UpdateProfileDto } from './dto/update-profile.dto';
+import { PROFILE_COVER_PRESETS, UpdateProfileDto } from './dto/update-profile.dto';
 
-const PUBLIC_PROFILE_FIELDS = 'id, username, display_name, avatar_url, bio, location, specialty, is_verified, created_at';
+const PUBLIC_PROFILE_FIELDS = 'id, username, display_name, avatar_url, cover_url, bio, location, specialty, is_verified, created_at';
 const MEDIA_BUCKET = 'zoid-media';
 const AVATAR_MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
-const AVATAR_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i;
-const AVATAR_PUBLIC_URL_MARKER = '/storage/v1/object/public/zoid-media/';
+const COVER_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const MEDIA_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i;
+const MEDIA_PUBLIC_URL_MARKER = '/storage/v1/object/public/zoid-media/';
+const OWN_PROFILE_FIELDS = 'id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at';
 
 @Injectable()
 export class ProfilesService {
@@ -67,7 +69,7 @@ export class ProfilesService {
   async getOwnProfile(user: AuthenticatedUser) {
     const { data, error } = await this.supabase.createUserClient(user.accessToken)
       .from('profiles')
-      .select('id, username, display_name, avatar_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at')
+      .select(OWN_PROFILE_FIELDS)
       .eq('id', user.id).single();
     if (error || !data) throw new NotFoundException('Profile not found.');
     return {
@@ -90,13 +92,20 @@ export class ProfilesService {
     if (typeof dto.location === 'string') update.location = dto.location;
     if (typeof dto.specialty === 'string') update.specialty = dto.specialty;
 
-    if (!Object.keys(update).length && typeof dto.avatarUrl !== 'string') {
+    if (
+      !Object.keys(update).length &&
+      typeof dto.avatarUrl !== 'string' &&
+      typeof dto.cover !== 'string'
+    ) {
       throw new BadRequestException('At least one editable profile field is required.');
     }
 
     const userClient = this.supabase.createUserClient(user.accessToken);
     let previousAvatarUrl: string | null = null;
     let nextAvatarPath: string | null = null;
+    let previousCoverUrl: string | null = null;
+    let nextCoverPath: string | null = null;
+    let coverChanged = false;
 
     if (typeof dto.avatarUrl === 'string') {
       const { data: existingProfile, error: profileError } = await userClient
@@ -109,13 +118,14 @@ export class ProfilesService {
       previousAvatarUrl = existingProfile.avatar_url ?? null;
 
       if (dto.avatarUrl !== previousAvatarUrl) {
-        const candidatePath = this.extractAvatarStoragePath(dto.avatarUrl);
-        if (candidatePath && this.isValidAvatarPathForUser(candidatePath, user.id)) {
-          await this.verifyAvatarObject(candidatePath, user.id);
+        const candidatePath = this.extractMediaStoragePath(dto.avatarUrl);
+        if (candidatePath && this.isValidMediaPathForUser(candidatePath, 'avatars', user.id)) {
+          await this.verifyMediaObject(candidatePath, user.id, 'avatars', AVATAR_MAX_FILE_SIZE_BYTES);
           nextAvatarPath = candidatePath;
-        } else if (candidatePath && this.isInOwnAvatarFolder(candidatePath, user.id)) {
-          await this.rejectInvalidAvatar(
+        } else if (candidatePath && this.isInOwnMediaFolder(candidatePath, 'avatars', user.id)) {
+          await this.rejectInvalidMedia(
             candidatePath,
+            'avatars',
             user.id,
             'The avatar path is not a valid server-issued upload path.',
           );
@@ -131,34 +141,98 @@ export class ProfilesService {
       update.avatar_url = dto.avatarUrl;
     }
 
+    if (typeof dto.cover === 'string') {
+      const { data: existingProfile, error: profileError } = await userClient
+        .from('profiles')
+        .select('cover_url')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileError || !existingProfile) throw new NotFoundException('Profile not found.');
+      previousCoverUrl = existingProfile.cover_url ?? null;
+
+      if (dto.cover === '') {
+        // Clearing the cover is an explicit edit.
+        update.cover_url = null as unknown as string;
+        coverChanged = true;
+      } else if ((PROFILE_COVER_PRESETS as readonly string[]).includes(dto.cover)) {
+        update.cover_url = dto.cover;
+        coverChanged = dto.cover !== previousCoverUrl;
+      } else if (dto.cover !== previousCoverUrl) {
+        // Uploaded covers arrive as canonical public URLs; anything else
+        // (external URLs, another member's folder, data URLs) is rejected.
+        let candidatePath: string | null = null;
+        try {
+          candidatePath = this.extractMediaStoragePath(dto.cover);
+        } catch {
+          candidatePath = null;
+        }
+        if (candidatePath && this.isValidMediaPathForUser(candidatePath, 'covers', user.id)) {
+          await this.verifyMediaObject(candidatePath, user.id, 'covers', COVER_MAX_FILE_SIZE_BYTES);
+          nextCoverPath = candidatePath;
+        } else if (candidatePath && this.isInOwnMediaFolder(candidatePath, 'covers', user.id)) {
+          await this.rejectInvalidMedia(
+            candidatePath,
+            'covers',
+            user.id,
+            'The cover path is not a valid server-issued upload path.',
+          );
+        } else {
+          throw new BadRequestException(
+            'New covers must be a preset or a server-issued upload in your own cover folder.',
+          );
+        }
+        update.cover_url = dto.cover;
+        coverChanged = true;
+      } else {
+        // Unchanged stored value (e.g. a legacy cover URL): keep it.
+        update.cover_url = dto.cover;
+      }
+    }
+
     if (!Object.keys(update).length) {
       throw new BadRequestException('At least one editable profile field is required.');
     }
 
     const { data, error } = await userClient
       .from('profiles').update(update).eq('id', user.id)
-      .select('id, username, display_name, avatar_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at')
+      .select(OWN_PROFILE_FIELDS)
       .single();
 
     if (error?.code === '23505') {
       if (nextAvatarPath) await this.removeOwnedAvatarObject(nextAvatarPath, user.id);
+      if (nextCoverPath) await this.removeOwnedMediaObject(nextCoverPath, 'covers', user.id);
       throw new ConflictException('That username is already in use.');
     }
     if (error || !data) {
       if (nextAvatarPath) await this.removeOwnedAvatarObject(nextAvatarPath, user.id);
+      if (nextCoverPath) await this.removeOwnedMediaObject(nextCoverPath, 'covers', user.id);
       throw new BadRequestException('Unable to update profile.');
     }
 
     if (nextAvatarPath) {
       const previousAvatarPath = previousAvatarUrl
-        ? this.tryExtractAvatarStoragePath(previousAvatarUrl)
+        ? this.tryExtractMediaStoragePath(previousAvatarUrl)
         : null;
       if (
         previousAvatarPath &&
         previousAvatarPath !== nextAvatarPath &&
-        this.isInOwnAvatarFolder(previousAvatarPath, user.id)
+        this.isInOwnMediaFolder(previousAvatarPath, 'avatars', user.id)
       ) {
         await this.removeOwnedAvatarObject(previousAvatarPath, user.id);
+      }
+    }
+
+    // A replaced or cleared uploaded cover is removed only after the
+    // profile row has been updated successfully.
+    if (coverChanged && previousCoverUrl) {
+      const previousCoverPath = this.tryExtractMediaStoragePath(previousCoverUrl);
+      if (
+        previousCoverPath &&
+        previousCoverPath !== nextCoverPath &&
+        this.isInOwnMediaFolder(previousCoverPath, 'covers', user.id)
+      ) {
+        await this.removeOwnedMediaObject(previousCoverPath, 'covers', user.id);
       }
     }
 
@@ -172,7 +246,12 @@ export class ProfilesService {
     };
   }
 
-  private async verifyAvatarObject(path: string, userId: string): Promise<void> {
+  private async verifyMediaObject(
+    path: string,
+    userId: string,
+    purpose: 'avatars' | 'covers',
+    maxFileSizeBytes: number,
+  ): Promise<void> {
     const publicUrl = this.supabase.admin.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
     let response: Response;
     try {
@@ -182,26 +261,29 @@ export class ProfilesService {
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
-      throw new InternalServerErrorException('Unable to verify the uploaded avatar object.');
+      throw new InternalServerErrorException(`Unable to verify the uploaded ${purpose === 'avatars' ? 'avatar' : 'cover'} object.`);
     }
 
     if (!response.ok) {
       const message = await response.text().catch(() => '');
       if (response.status === 404 || /not found|no such key|does not exist/i.test(message)) {
-        throw new BadRequestException('The uploaded avatar object does not exist.');
+        throw new BadRequestException(`The uploaded ${purpose === 'avatars' ? 'avatar' : 'cover'} object does not exist.`);
       }
-      throw new InternalServerErrorException('Unable to verify the uploaded avatar object.');
+      throw new InternalServerErrorException(`Unable to verify the uploaded ${purpose === 'avatars' ? 'avatar' : 'cover'} object.`);
     }
 
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length <= 0 || bytes.length > AVATAR_MAX_FILE_SIZE_BYTES) {
-      await this.rejectInvalidAvatar(path, userId, 'Avatars must be non-empty and no larger than 2 MiB.');
+    if (bytes.length <= 0 || bytes.length > maxFileSizeBytes) {
+      const limitLabel = purpose === 'avatars' ? '2 MiB' : '5 MiB';
+      const noun = purpose === 'avatars' ? 'Avatars' : 'Covers';
+      await this.rejectInvalidMedia(path, purpose, userId, `${noun} must be non-empty and no larger than ${limitLabel}.`);
     }
     if (!this.hasValidImageSignature(bytes, path)) {
-      await this.rejectInvalidAvatar(
+      await this.rejectInvalidMedia(
         path,
+        purpose,
         userId,
-        'The uploaded avatar must have a matching JPEG, PNG or WebP file signature.',
+        `The uploaded ${purpose === 'avatars' ? 'avatar' : 'cover'} must have a matching JPEG, PNG or WebP file signature.`,
       );
     }
   }
@@ -224,54 +306,67 @@ export class ProfilesService {
     return false;
   }
 
-  private async rejectInvalidAvatar(path: string, userId: string, message: string): Promise<never> {
-    await this.removeOwnedAvatarObject(path, userId);
+  private async rejectInvalidMedia(
+    path: string,
+    purpose: 'avatars' | 'covers',
+    userId: string,
+    message: string,
+  ): Promise<never> {
+    await this.removeOwnedMediaObject(path, purpose, userId);
     throw new BadRequestException(message);
   }
 
   private async removeOwnedAvatarObject(path: string, userId: string): Promise<void> {
-    if (!this.isInOwnAvatarFolder(path, userId)) return;
+    return this.removeOwnedMediaObject(path, 'avatars', userId);
+  }
+
+  private async removeOwnedMediaObject(
+    path: string,
+    purpose: 'avatars' | 'covers',
+    userId: string,
+  ): Promise<void> {
+    if (!this.isInOwnMediaFolder(path, purpose, userId)) return;
     try {
       const { error } = await this.supabase.admin.storage.from(MEDIA_BUCKET).remove([path]);
-      if (error) this.logger.error(`Unable to remove avatar object ${path}: ${error.message}`);
+      if (error) this.logger.error(`Unable to remove ${purpose} object ${path}: ${error.message}`);
     } catch (error) {
       this.logger.error(
-        `Unable to remove avatar object ${path}: ${error instanceof Error ? error.message : 'unknown Storage error'}`,
+        `Unable to remove ${purpose} object ${path}: ${error instanceof Error ? error.message : 'unknown Storage error'}`,
       );
     }
   }
 
-  private isValidAvatarPathForUser(path: string, userId: string): boolean {
+  private isValidMediaPathForUser(path: string, purpose: 'avatars' | 'covers', userId: string): boolean {
     const parts = path.split('/');
     return parts.length === 3 &&
-      parts[0] === 'avatars' &&
+      parts[0] === purpose &&
       parts[1] === userId &&
-      AVATAR_FILE_PATTERN.test(parts[2]);
+      MEDIA_FILE_PATTERN.test(parts[2]);
   }
 
-  private isInOwnAvatarFolder(path: string, userId: string): boolean {
+  private isInOwnMediaFolder(path: string, purpose: 'avatars' | 'covers', userId: string): boolean {
     const parts = path.split('/');
     return parts.length === 3 &&
-      parts[0] === 'avatars' &&
+      parts[0] === purpose &&
       parts[1] === userId &&
       Boolean(parts[2]) &&
       parts[2] !== '.' &&
       parts[2] !== '..';
   }
 
-  private extractAvatarStoragePath(avatarUrl: string): string | null {
-    const parsed = new URL(avatarUrl);
-    const markerIndex = parsed.pathname.indexOf(AVATAR_PUBLIC_URL_MARKER);
+  private extractMediaStoragePath(mediaUrl: string): string | null {
+    const parsed = new URL(mediaUrl);
+    const markerIndex = parsed.pathname.indexOf(MEDIA_PUBLIC_URL_MARKER);
     if (markerIndex < 0) return null;
 
-    const encodedPath = parsed.pathname.slice(markerIndex + AVATAR_PUBLIC_URL_MARKER.length);
-    if (!encodedPath) throw new BadRequestException('The avatar URL does not identify a Storage object.');
+    const encodedPath = parsed.pathname.slice(markerIndex + MEDIA_PUBLIC_URL_MARKER.length);
+    if (!encodedPath) throw new BadRequestException('The media URL does not identify a Storage object.');
 
     let path: string;
     try {
       path = decodeURIComponent(encodedPath);
     } catch {
-      throw new BadRequestException('The avatar URL contains an invalid Storage path.');
+      throw new BadRequestException('The media URL contains an invalid Storage path.');
     }
 
     const expectedUrl = this.supabase.admin.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -285,9 +380,9 @@ export class ProfilesService {
     return path;
   }
 
-  private tryExtractAvatarStoragePath(avatarUrl: string): string | null {
+  private tryExtractMediaStoragePath(mediaUrl: string): string | null {
     try {
-      return this.extractAvatarStoragePath(avatarUrl);
+      return this.extractMediaStoragePath(mediaUrl);
     } catch {
       return null;
     }
@@ -299,6 +394,7 @@ export class ProfilesService {
       username: profile.username,
       displayName: profile.display_name,
       avatarUrl: profile.avatar_url,
+      coverUrl: profile.cover_url ?? null,
       bio: profile.bio,
       location: profile.location,
       specialty: profile.specialty,

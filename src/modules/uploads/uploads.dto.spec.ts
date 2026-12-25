@@ -23,4 +23,11 @@ describe('Upload DTO validation', () => {
     const dto = Object.assign(new CreateUploadSignatureDto(), { purpose: 'avatars', contentType: 'image/svg+xml' });
     expect(await validate(dto)).not.toHaveLength(0);
   });
+
+  it('accepts cover uploads with JPEG, PNG and WebP', async () => {
+    for (const contentType of ['image/jpeg', 'image/png', 'image/webp']) {
+      const dto = Object.assign(new CreateUploadSignatureDto(), { purpose: 'covers', contentType });
+      expect(await validate(dto)).toHaveLength(0);
+    }
+  });
 });
