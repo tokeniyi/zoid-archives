@@ -32,7 +32,7 @@ Do not restore grants, RLS policies, foreign-key dependencies, endpoints or othe
 
 | Table | Key columns | Constraints |
 |---|---|---|
-| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `cover_url`, `bio`, `phone`, `location`, `specialty`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username; role check `member/admin`; partial unique index permits at most one admin; role/verification not user-editable. |
+| `profiles` | `id`, `username`, `display_name`, `avatar_url`, `cover_url`, `bio`, `phone`, `location`, `specialty`, `favorite_sports`, `is_verified`, `role`, timestamps | `id` PK/FK to `auth.users(id)`; unique normalized username; role check `member/admin`; partial unique index permits at most one admin; role/verification not user-editable. `favorite_sports text[]` (Item 3) defaults to `'{}'` and holds canonical sport display names validated by the API; SELECT/UPDATE grants are `authenticated`-only (no anon grant), so public profile reads never expose another member's preferences. |
 
 Visitors have no profile row. Signup always produces a member profile. Never accept role from signup/profile updates. Provision the sole admin using restricted trusted operations. Supabase Auth stores passwords and manages sessions; never store password hashes in application tables.
 

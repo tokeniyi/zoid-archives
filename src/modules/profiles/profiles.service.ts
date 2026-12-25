@@ -9,7 +9,7 @@ import {
 import { SupabaseService } from '../../supabase/supabase.service';
 import { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
 import { ListProfilesQueryDto } from './dto/list-profiles-query.dto';
-import { PROFILE_COVER_PRESETS, UpdateProfileDto } from './dto/update-profile.dto';
+import { normalizeFavoriteSports, PROFILE_COVER_PRESETS, UpdateProfileDto } from './dto/update-profile.dto';
 
 const PUBLIC_PROFILE_FIELDS = 'id, username, display_name, avatar_url, cover_url, bio, location, specialty, is_verified, created_at';
 const MEDIA_BUCKET = 'zoid-media';
@@ -17,7 +17,9 @@ const AVATAR_MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 const COVER_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const MEDIA_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i;
 const MEDIA_PUBLIC_URL_MARKER = '/storage/v1/object/public/zoid-media/';
-const OWN_PROFILE_FIELDS = 'id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at';
+// favorite_sports is owner-only (Item 3): selected here and in
+// AuthService.getCurrentUser, never in PUBLIC_PROFILE_FIELDS.
+const OWN_PROFILE_FIELDS = 'id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, favorite_sports, is_verified, role, created_at, updated_at';
 
 @Injectable()
 export class ProfilesService {
@@ -77,6 +79,7 @@ export class ProfilesService {
         ...this.serializeProfile(data),
         email: user.email,
         phone: data.phone,
+        favoriteSports: normalizeFavoriteSports(data.favorite_sports),
         role: data.role,
         updatedAt: data.updated_at,
       },
@@ -91,6 +94,9 @@ export class ProfilesService {
     if (typeof dto.phone === 'string') update.phone = dto.phone;
     if (typeof dto.location === 'string') update.location = dto.location;
     if (typeof dto.specialty === 'string') update.specialty = dto.specialty;
+    if (Array.isArray(dto.favoriteSports)) {
+      update.favorite_sports = normalizeFavoriteSports(dto.favoriteSports) as unknown as string;
+    }
 
     if (
       !Object.keys(update).length &&
@@ -251,6 +257,7 @@ export class ProfilesService {
       data: {
         ...this.serializeProfile(data),
         phone: data.phone,
+        favoriteSports: normalizeFavoriteSports(data.favorite_sports),
         role: data.role,
         updatedAt: data.updated_at,
       },

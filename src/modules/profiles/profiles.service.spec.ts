@@ -20,6 +20,7 @@ describe('ProfilesService', () => {
           phone: 'private',
           role: 'admin',
           email: 'private@example.com',
+          favorite_sports: ['Football'],
         },
         error: null,
       }),
@@ -30,6 +31,8 @@ describe('ProfilesService', () => {
     expect(result.data).not.toHaveProperty('phone');
     expect(result.data).not.toHaveProperty('email');
     expect(result.data).not.toHaveProperty('role');
+    expect(result.data).not.toHaveProperty('favoriteSports');
+    expect(result.data).not.toHaveProperty('favorite_sports');
     expect(result.data.username).toBe('runner_1');
   });
 
@@ -73,6 +76,93 @@ describe('ProfilesService', () => {
       { id: 'user-1', email: undefined, role: 'member', accessToken: 'token' },
       {},
     )).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  function buildUpdateHarness(returnedFavoriteSports: unknown) {
+    const update = jest.fn().mockReturnThis();
+    const eq = jest.fn().mockReturnThis();
+    const select = jest.fn().mockReturnThis();
+    const single = jest.fn().mockResolvedValue({
+      data: {
+        id: 'user-1',
+        username: 'member',
+        display_name: 'Member',
+        avatar_url: null,
+        cover_url: null,
+        bio: null,
+        phone: null,
+        location: null,
+        specialty: null,
+        favorite_sports: returnedFavoriteSports,
+        is_verified: false,
+        role: 'member',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-02T00:00:00Z',
+      },
+      error: null,
+    });
+    const supabase = {
+      createUserClient: () => ({
+        from: () => ({ update, eq, select, single }),
+      }),
+    };
+    return { service: new ProfilesService(supabase as never), update };
+  }
+
+  const sportsUser = { id: 'user-1', email: 'a@example.com', role: 'member' as const, accessToken: 'token' };
+
+  it('persists favourite sports on update and returns them', async () => {
+    const h = buildUpdateHarness(['Football', 'Tennis']);
+    const result = await h.service.updateOwnProfile(sportsUser, {
+      favoriteSports: ['Football', 'Tennis'],
+    });
+    expect(h.update).toHaveBeenCalledWith({ favorite_sports: ['Football', 'Tennis'] });
+    expect(result.data.favoriteSports).toEqual(['Football', 'Tennis']);
+  });
+
+  it('normalizes favourite sports before storing', async () => {
+    const h = buildUpdateHarness(['Football']);
+    await h.service.updateOwnProfile(sportsUser, {
+      favoriteSports: [' football ', 'Football'] as never,
+    });
+    expect(h.update).toHaveBeenCalledWith({ favorite_sports: ['Football'] });
+  });
+
+  it('clears favourite sports when an empty list is supplied', async () => {
+    const h = buildUpdateHarness([]);
+    const result = await h.service.updateOwnProfile(sportsUser, { favoriteSports: [] });
+    expect(h.update).toHaveBeenCalledWith({ favorite_sports: [] });
+    expect(result.data.favoriteSports).toEqual([]);
+  });
+
+  it('returns normalized favourite sports from the owner profile', async () => {
+    const query = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      single: jest.fn().mockResolvedValue({
+        data: {
+          id: 'user-1',
+          username: 'member',
+          display_name: 'Member',
+          avatar_url: null,
+          cover_url: null,
+          bio: null,
+          phone: null,
+          location: null,
+          specialty: null,
+          favorite_sports: ['football', 'Football', 'Quidditch'],
+          is_verified: false,
+          role: 'member',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-02T00:00:00Z',
+        },
+        error: null,
+      }),
+    };
+    const supabase = { createUserClient: () => ({ from: () => query }) };
+    const service = new ProfilesService(supabase as never);
+    const result = await service.getOwnProfile(sportsUser);
+    expect(result.data.favoriteSports).toEqual(['Football']);
   });
 });
 

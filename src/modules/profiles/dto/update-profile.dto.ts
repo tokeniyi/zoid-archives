@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
 import { ValidateIf } from 'class-validator';
 
 /** Gradient covers the frontend offers as presets (see `COVERS` in zoidData.ts). */
@@ -10,6 +10,59 @@ export const PROFILE_COVER_PRESETS = [
   '#6b3a52',
   '#1f2022',
 ] as const;
+
+/**
+ * Sports a member can follow (Item 3). Canonical display names,
+ * mirroring `SPORTS` in frontend/client/src/lib/zoidData.ts. These
+ * are preference labels, distinct from the stored content category
+ * slugs (`football`, `basketball`, ...) in posts/archives DTOs.
+ */
+export const PROFILE_SPORTS = [
+  'Football',
+  'Basketball',
+  'Tennis',
+  'Table Tennis',
+  'Athletics',
+  'Boxing',
+  'Cricket',
+  'Rugby',
+  'Volleyball',
+  'Golf',
+  'Swimming',
+  'Baseball',
+  'Formula 1',
+  'Cycling',
+  'Badminton',
+  'Hockey',
+  'Wrestling',
+  'Gymnastics',
+  'MMA',
+  'Handball',
+] as const;
+
+/**
+ * Canonicalize a stored/requested favourite-sports list: trim,
+ * collapse whitespace, map to the canonical PROFILE_SPORTS casing,
+ * drop unknown or duplicate entries. Used on both write (after DTO
+ * validation) and read (defensive, in case a value bypassed the API).
+ */
+export function normalizeFavoriteSports(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const canonical = new Map<string, string>(
+    PROFILE_SPORTS.map((sport) => [sport.toLowerCase(), sport]),
+  );
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue;
+    const name = canonical.get(entry.trim().replace(/\s+/g, ' ').toLowerCase());
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      result.push(name);
+    }
+  }
+  return result;
+}
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -67,4 +120,17 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(120)
   specialty?: string;
+
+  /**
+   * Favourite sports the member follows. Every entry must be a
+   * canonical name from PROFILE_SPORTS; an empty array clears the
+   * preferences. ProfilesService re-normalizes (trim, canonical
+   * casing, de-duplicated) before storing.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PROFILE_SPORTS.length)
+  @IsString({ each: true })
+  @IsIn(PROFILE_SPORTS, { each: true })
+  favoriteSports?: string[];
 }

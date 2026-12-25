@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
+import { normalizeFavoriteSports } from '../profiles/dto/update-profile.dto';
 import { AuthenticatedUser, ApplicationRole } from './interfaces/authenticated-user.interface';
 
 @Injectable()
@@ -41,7 +42,7 @@ export class AuthService {
     const userClient = this.supabase.createUserClient(user.accessToken);
     const { data, error } = await userClient
       .from('profiles')
-      .select('id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, is_verified, role, created_at, updated_at')
+      .select('id, username, display_name, avatar_url, cover_url, bio, phone, location, specialty, favorite_sports, is_verified, role, created_at, updated_at')
       .eq('id', user.id)
       .single();
 
@@ -62,6 +63,10 @@ export class AuthService {
         phone: data.phone,
         location: data.location,
         specialty: data.specialty,
+        // Owner-only preferences (Item 3); normalized defensively so
+        // an older backend response or legacy row can never leak
+        // non-canonical values to the frontend.
+        favoriteSports: normalizeFavoriteSports(data.favorite_sports),
         isVerified: data.is_verified,
         createdAt: data.created_at,
         updatedAt: data.updated_at,

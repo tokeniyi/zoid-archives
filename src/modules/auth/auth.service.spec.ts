@@ -62,4 +62,82 @@ describe('AuthService', () => {
     const service = new AuthService(supabase as never);
     await expect(service.verifyAccessToken('valid-token')).rejects.toBeInstanceOf(UnauthorizedException);
   });
+
+  it('returns normalized favourite sports from the current-user profile', async () => {
+    const profileClient = {
+      from: jest.fn(() => ({
+        select: jest.fn(() => ({
+          eq: jest.fn(() => ({
+            single: jest.fn().mockResolvedValue({
+              data: {
+                id: 'user-1',
+                username: 'member',
+                display_name: 'Member',
+                avatar_url: null,
+                cover_url: null,
+                bio: null,
+                phone: null,
+                location: null,
+                specialty: null,
+                favorite_sports: [' football ', 'Tennis', 'Tennis', 'Quidditch'],
+                is_verified: false,
+                role: 'member',
+                created_at: '2026-01-01T00:00:00Z',
+                updated_at: '2026-01-02T00:00:00Z',
+              },
+              error: null,
+            }),
+          })),
+        })),
+      })),
+    };
+    supabase.createUserClient.mockReturnValueOnce(profileClient as never);
+    const service = new AuthService(supabase as never);
+    const result = await service.getCurrentUser({
+      id: 'user-1',
+      email: 'member@example.com',
+      role: 'member',
+      accessToken: 'valid-token',
+    });
+    expect(result.data.favoriteSports).toEqual(['Football', 'Tennis']);
+  });
+
+  it('returns an empty favourite-sports list when none are stored', async () => {
+    const profileClient = {
+      from: jest.fn(() => ({
+        select: jest.fn(() => ({
+          eq: jest.fn(() => ({
+            single: jest.fn().mockResolvedValue({
+              data: {
+                id: 'user-1',
+                username: 'member',
+                display_name: 'Member',
+                avatar_url: null,
+                cover_url: null,
+                bio: null,
+                phone: null,
+                location: null,
+                specialty: null,
+                favorite_sports: null,
+                is_verified: false,
+                role: 'member',
+                created_at: '2026-01-01T00:00:00Z',
+                updated_at: '2026-01-02T00:00:00Z',
+              },
+              error: null,
+            }),
+          })),
+        })),
+      })),
+    };
+    supabase.createUserClient.mockReturnValueOnce(profileClient as never);
+    const service = new AuthService(supabase as never);
+    const result = await service.getCurrentUser({
+      id: 'user-1',
+      email: 'member@example.com',
+      role: 'member',
+      accessToken: 'valid-token',
+    });
+    expect(result.data.favoriteSports).toEqual([]);
+  });
 });
